@@ -1,0 +1,308 @@
+{
+ "chunks": [
+  {
+   "content": "[ata_comite_clientes.docx › Ata da reunião do Comitê de Clientes]\nTrecho disponível: páginas 3 e 7.",
+   "source_id": "chunk-1a4c3be39b58",
+   "file_path": "ata_comite_clientes.docx",
+   "chunk_order_index": 0
+  },
+  {
+   "content": "[ata_comite_clientes.docx › Ata da reunião do Comitê de Clientes › Item 4. PC Fidelidade]\nO PC Fidelidade (Ponto Certo) fechou o trimestre com 1,2 milhão de participantes ativos. A Diretoria de Marketing propôs criar a categoria Diamante para quem acumular 30.000 pontos no ano.",
+   "source_id": "chunk-5f53c1efc357",
+   "file_path": "ata_comite_clientes.docx",
+   "chunk_order_index": 1
+  },
+  {
+   "content": "[ata_comite_clientes.docx › Ata da reunião do Comitê de Clientes › Item 9. Parceria bancária]\nO contrato com o Banco Litoral vence em dezembro de 2027. A Diretoria Financeira vai conduzir a renovação com o Litoral.",
+   "source_id": "chunk-6badb63acdaa",
+   "file_path": "ata_comite_clientes.docx",
+   "chunk_order_index": 2
+  },
+  {
+   "content": "[categorias_e_parceiros.xlsx › Categorias]\nCategorias (Categorias!A1:C4)\n| Categoria | Pontos por ano | Benefício |\n|---|---|---|\n| Prata | 2000 | Cupom mensal |\n| Ouro | 10000 | Frete grátis |\n| Diamante | 30000 | Gerente dedicado |",
+   "source_id": "chunk-0af38bd60c7c",
+   "file_path": "categorias_e_parceiros.xlsx",
+   "chunk_order_index": 0
+  },
+  {
+   "content": "[categorias_e_parceiros.xlsx › Parceiros]\nParceiros (Parceiros!A1:C4)\n| Parceiro | Tipo | Pontos por real |\n|---|---|---|\n| Banco Litoral | Cartão de crédito | 2 |\n| Banco Litorâneo | Seguro | 1 |\n| Posto Rota Sul | Combustível | 1 |",
+   "source_id": "chunk-5b906033e3a3",
+   "file_path": "categorias_e_parceiros.xlsx",
+   "chunk_order_index": 1
+  },
+  {
+   "content": "[faq_atendimento.txt]\nPERGUNTAS FREQUENTES DA CENTRAL DE ATENDIMENTO\n\nO que é o Ponto Certo? O Ponto Certo, também chamado de clube de pontos da Aurora, é o nosso programa de vantagens. Quem cuida dele é o time de Marketing.\n\nComo subo de nível? Com 2.000 pontos no ano você vira nível Silver. Com 10.000 pontos no ano você chega ao nível Gold do Ponto Certo, que tem frete grátis e atendimento prioritário na Central de Atendimento.\n\nMeus pontos vencem? Sim. Os pontos do Ponto Certo expiram em 12 meses. Para trocar por produtos você precisa de pelo menos 500 pontos.\n\nTenho o cartão Aurora Litoral. Ganho mais pontos? Sim. Compras no cartão Aurora Litoral, emitido pelo Banco Litoral, valem pontos em dobro no Ponto Certo.\n\nO Ponto Extra é a mesma coisa? Não. O Ponto Extra é uma campanha de Natal que dá cupons de desconto e não mexe no saldo de pontos.",
+   "source_id": "chunk-cb4894c555b3",
+   "file_path": "faq_atendimento.txt",
+   "chunk_order_index": 0
+  },
+  {
+   "content": "[regulamento_ponto_certo.md › Regulamento do Programa de Fidelidade Ponto Certo › 1 Objeto]\nO Programa de Fidelidade Ponto Certo é mantido pela Mercantil Aurora S.A. e administrado pela Diretoria de Marketing. Cada R$ 1,00 em compras gera 1 ponto.",
+   "source_id": "chunk-2c54bacbbafd",
+   "file_path": "regulamento_ponto_certo.md",
+   "chunk_order_index": 0
+  },
+  {
+   "content": "[regulamento_ponto_certo.md › Regulamento do Programa de Fidelidade Ponto Certo › 2 Categorias]\nO participante entra na Categoria Prata ao acumular 2.000 pontos no ano e na Categoria Ouro ao acumular 10.000 pontos no ano. A Categoria Ouro dá direito a frete grátis.",
+   "source_id": "chunk-6e06c738bebb",
+   "file_path": "regulamento_ponto_certo.md",
+   "chunk_order_index": 1
+  },
+  {
+   "content": "[regulamento_ponto_certo.md › Regulamento do Programa de Fidelidade Ponto Certo › 5 Validade e resgate]\nOs pontos do Programa de Fidelidade Ponto Certo expiram em 24 meses a contar da data da compra. O resgate mínimo é de 500 pontos.",
+   "source_id": "chunk-15294c950058",
+   "file_path": "regulamento_ponto_certo.md",
+   "chunk_order_index": 2
+  },
+  {
+   "content": "[regulamento_ponto_certo.md › Regulamento do Programa de Fidelidade Ponto Certo › 7 Parcerias]\nO Banco Litoral é o emissor do cartão de crédito vinculado ao Programa de Fidelidade Ponto Certo.",
+   "source_id": "chunk-0f2f53f847fc",
+   "file_path": "regulamento_ponto_certo.md",
+   "chunk_order_index": 3
+  }
+ ],
+ "entities": [
+  {
+   "entity_name": "Programa de Fidelidade Ponto Certo",
+   "entity_type": "Programa",
+   "description": "[ata_comite_clientes.docx] Programa que fechou o trimestre com 1,2 milhão de participantes ativos. [faq_atendimento.txt] Programa de vantagens da Aurora, cuidado pelo time de Marketing. Os pontos expiram em 12 meses; para trocar por produtos é preciso ter pelo menos 500 pontos. [regulamento_ponto_certo.md] Programa de fidelidade mantido pela Mercantil Aurora S.A.; cada R$ 1,00 em compras gera 1 ponto. Os pontos expiram em 24 meses a contar da data da compra; o resgate mínimo é de 500 pontos. Também citado como: PC Fidelidade, Ponto Certo, clube de pontos. Atributos: participantes ativos: 1,2 milhão [ata_comite_clientes.docx]; validade dos pontos: 12 meses [faq_atendimento.txt] | 24 meses [regulamento_ponto_certo.md] (DIVERGÊNCIA entre documentos); resgate minimo: 500 pontos [faq_atendimento.txt, regulamento_ponto_certo.md]; regra de acumulo: Cada R$ 1,00 em compras gera 1 ponto [regulamento_ponto_certo.md].",
+   "source_id": "chunk-5f53c1efc357",
+   "file_path": "ata_comite_clientes.docx"
+  },
+  {
+   "entity_name": "Diretoria de Marketing",
+   "entity_type": "Area",
+   "description": "[ata_comite_clientes.docx] Propôs criar a categoria Diamante. [regulamento_ponto_certo.md] Área que administra o programa de fidelidade. [faq_atendimento.txt] Time que cuida do Ponto Certo. Também citado como: time de Marketing.",
+   "source_id": "chunk-5f53c1efc357",
+   "file_path": "ata_comite_clientes.docx"
+  },
+  {
+   "entity_name": "categoria Diamante",
+   "entity_type": "Categoria",
+   "description": "[ata_comite_clientes.docx] Categoria proposta para quem acumular 30.000 pontos no ano. [categorias_e_parceiros.xlsx] Categoria em 'Categorias (Categorias!A1:C4)'. Pontos por ano: 30000; Benefício: Gerente dedicado Também citado como: Diamante. Atributos: pontos por ano: 30.000 pontos no ano [ata_comite_clientes.docx, categorias_e_parceiros.xlsx]; Benefício: Gerente dedicado [categorias_e_parceiros.xlsx].",
+   "source_id": "chunk-5f53c1efc357",
+   "file_path": "ata_comite_clientes.docx"
+  },
+  {
+   "entity_name": "Banco Litoral",
+   "entity_type": "Organizacao",
+   "description": "[ata_comite_clientes.docx] Banco parceiro cujo contrato vence em dezembro de 2027. [categorias_e_parceiros.xlsx] Parceiro em 'Parceiros (Parceiros!A1:C4)'. Tipo: Cartão de crédito; Pontos por real: 2 [faq_atendimento.txt] Banco que emite o cartão Aurora Litoral. [regulamento_ponto_certo.md] Emissor do cartão de crédito vinculado ao programa. Também citado como: Litoral. Atributos: vencimento do contrato: dezembro de 2027 [ata_comite_clientes.docx]; Tipo: Cartão de crédito [categorias_e_parceiros.xlsx]; Pontos por real: 2 [categorias_e_parceiros.xlsx].",
+   "source_id": "chunk-6badb63acdaa",
+   "file_path": "ata_comite_clientes.docx"
+  },
+  {
+   "entity_name": "Diretoria Financeira",
+   "entity_type": "Area",
+   "description": "Conduz a renovação do contrato com o Banco Litoral.",
+   "source_id": "chunk-6badb63acdaa",
+   "file_path": "ata_comite_clientes.docx"
+  },
+  {
+   "entity_name": "Categorias (Categorias!A1:C4)",
+   "entity_type": "Table",
+   "description": "Tabela em categorias_e_parceiros.xlsx › Categorias com colunas: Categoria, Pontos por ano, Benefício.",
+   "source_id": "chunk-0af38bd60c7c",
+   "file_path": "categorias_e_parceiros.xlsx"
+  },
+  {
+   "entity_name": "Categoria Prata",
+   "entity_type": "Categoria",
+   "description": "[categorias_e_parceiros.xlsx] Categoria em 'Categorias (Categorias!A1:C4)'. Pontos por ano: 2000; Benefício: Cupom mensal [faq_atendimento.txt] Nível alcançado com 2.000 pontos no ano. [regulamento_ponto_certo.md] Categoria alcançada com 2.000 pontos no ano. Também citado como: Prata, nível Silver. Atributos: Pontos por ano: 2000 [categorias_e_parceiros.xlsx, faq_atendimento.txt, regulamento_ponto_certo.md]; Benefício: Cupom mensal [categorias_e_parceiros.xlsx].",
+   "source_id": "chunk-0af38bd60c7c",
+   "file_path": "categorias_e_parceiros.xlsx"
+  },
+  {
+   "entity_name": "Categoria Ouro",
+   "entity_type": "Categoria",
+   "description": "[categorias_e_parceiros.xlsx] Categoria em 'Categorias (Categorias!A1:C4)'. Pontos por ano: 10000; Benefício: Frete grátis [faq_atendimento.txt] Nível alcançado com 10.000 pontos no ano; tem frete grátis e atendimento prioritário na Central de Atendimento. [regulamento_ponto_certo.md] Categoria alcançada com 10.000 pontos no ano; dá direito a frete grátis. Também citado como: Ouro, nível Gold. Atributos: Pontos por ano: 10000 [categorias_e_parceiros.xlsx, faq_atendimento.txt, regulamento_ponto_certo.md]; Benefício: Frete grátis [categorias_e_parceiros.xlsx, faq_atendimento.txt, regulamento_ponto_certo.md] | atendimento prioritário [faq_atendimento.txt].",
+   "source_id": "chunk-0af38bd60c7c",
+   "file_path": "categorias_e_parceiros.xlsx"
+  },
+  {
+   "entity_name": "Parceiros (Parceiros!A1:C4)",
+   "entity_type": "Table",
+   "description": "Tabela em categorias_e_parceiros.xlsx › Parceiros com colunas: Parceiro, Tipo, Pontos por real.",
+   "source_id": "chunk-5b906033e3a3",
+   "file_path": "categorias_e_parceiros.xlsx"
+  },
+  {
+   "entity_name": "Banco Litorâneo",
+   "entity_type": "Parceiro",
+   "description": "Parceiro em 'Parceiros (Parceiros!A1:C4)'. Tipo: Seguro; Pontos por real: 1",
+   "source_id": "chunk-5b906033e3a3",
+   "file_path": "categorias_e_parceiros.xlsx"
+  },
+  {
+   "entity_name": "Posto Rota Sul",
+   "entity_type": "Parceiro",
+   "description": "Parceiro em 'Parceiros (Parceiros!A1:C4)'. Tipo: Combustível; Pontos por real: 1",
+   "source_id": "chunk-5b906033e3a3",
+   "file_path": "categorias_e_parceiros.xlsx"
+  },
+  {
+   "entity_name": "Mercantil Aurora S.A.",
+   "entity_type": "Organizacao",
+   "description": "[faq_atendimento.txt] Empresa dona do Ponto Certo. [regulamento_ponto_certo.md] Empresa que mantém o programa de fidelidade. Também citado como: Aurora.",
+   "source_id": "chunk-cb4894c555b3",
+   "file_path": "faq_atendimento.txt"
+  },
+  {
+   "entity_name": "Central de Atendimento",
+   "entity_type": "Area",
+   "description": "Canal que dá atendimento prioritário ao nível Gold.",
+   "source_id": "chunk-cb4894c555b3",
+   "file_path": "faq_atendimento.txt"
+  },
+  {
+   "entity_name": "cartão Aurora Litoral",
+   "entity_type": "Produto",
+   "description": "Cartão de crédito emitido pelo Banco Litoral; compras nele valem pontos em dobro no Ponto Certo.",
+   "source_id": "chunk-cb4894c555b3",
+   "file_path": "faq_atendimento.txt"
+  },
+  {
+   "entity_name": "Ponto Extra",
+   "entity_type": "Campanha",
+   "description": "Campanha de Natal que dá cupons de desconto e não mexe no saldo de pontos.",
+   "source_id": "chunk-cb4894c555b3",
+   "file_path": "faq_atendimento.txt"
+  }
+ ],
+ "relationships": [
+  {
+   "src_id": "Diretoria de Marketing",
+   "tgt_id": "categoria Diamante",
+   "description": "Diretoria de Marketing —propoe→ categoria Diamante: A Diretoria de Marketing propôs criar a categoria Diamante",
+   "keywords": "propoe",
+   "weight": 1.0,
+   "source_id": "chunk-5f53c1efc357",
+   "file_path": "ata_comite_clientes.docx"
+  },
+  {
+   "src_id": "Diretoria Financeira",
+   "tgt_id": "Banco Litoral",
+   "description": "Diretoria Financeira —conduz renovacao com→ Banco Litoral: A Diretoria Financeira vai conduzir a renovação com o Litoral",
+   "keywords": "conduz renovacao com",
+   "weight": 1.0,
+   "source_id": "chunk-6badb63acdaa",
+   "file_path": "ata_comite_clientes.docx"
+  },
+  {
+   "src_id": "Categoria Prata",
+   "tgt_id": "Categorias (Categorias!A1:C4)",
+   "description": "Categoria Prata —listed in→ Categorias (Categorias!A1:C4): 'Prata' é uma linha da tabela 'Categorias (Categorias!A1:C4)'.",
+   "keywords": "listed in",
+   "weight": 1.0,
+   "source_id": "chunk-0af38bd60c7c",
+   "file_path": "categorias_e_parceiros.xlsx"
+  },
+  {
+   "src_id": "Categoria Ouro",
+   "tgt_id": "Categorias (Categorias!A1:C4)",
+   "description": "Categoria Ouro —listed in→ Categorias (Categorias!A1:C4): 'Ouro' é uma linha da tabela 'Categorias (Categorias!A1:C4)'.",
+   "keywords": "listed in",
+   "weight": 1.0,
+   "source_id": "chunk-0af38bd60c7c",
+   "file_path": "categorias_e_parceiros.xlsx"
+  },
+  {
+   "src_id": "categoria Diamante",
+   "tgt_id": "Categorias (Categorias!A1:C4)",
+   "description": "categoria Diamante —listed in→ Categorias (Categorias!A1:C4): 'Diamante' é uma linha da tabela 'Categorias (Categorias!A1:C4)'.",
+   "keywords": "listed in",
+   "weight": 1.0,
+   "source_id": "chunk-0af38bd60c7c",
+   "file_path": "categorias_e_parceiros.xlsx"
+  },
+  {
+   "src_id": "Banco Litoral",
+   "tgt_id": "Parceiros (Parceiros!A1:C4)",
+   "description": "Banco Litoral —listed in→ Parceiros (Parceiros!A1:C4): 'Banco Litoral' é uma linha da tabela 'Parceiros (Parceiros!A1:C4)'.",
+   "keywords": "listed in",
+   "weight": 1.0,
+   "source_id": "chunk-5b906033e3a3",
+   "file_path": "categorias_e_parceiros.xlsx"
+  },
+  {
+   "src_id": "Banco Litorâneo",
+   "tgt_id": "Parceiros (Parceiros!A1:C4)",
+   "description": "Banco Litorâneo —listed in→ Parceiros (Parceiros!A1:C4): 'Banco Litorâneo' é uma linha da tabela 'Parceiros (Parceiros!A1:C4)'.",
+   "keywords": "listed in",
+   "weight": 1.0,
+   "source_id": "chunk-5b906033e3a3",
+   "file_path": "categorias_e_parceiros.xlsx"
+  },
+  {
+   "src_id": "Posto Rota Sul",
+   "tgt_id": "Parceiros (Parceiros!A1:C4)",
+   "description": "Posto Rota Sul —listed in→ Parceiros (Parceiros!A1:C4): 'Posto Rota Sul' é uma linha da tabela 'Parceiros (Parceiros!A1:C4)'.",
+   "keywords": "listed in",
+   "weight": 1.0,
+   "source_id": "chunk-5b906033e3a3",
+   "file_path": "categorias_e_parceiros.xlsx"
+  },
+  {
+   "src_id": "Diretoria de Marketing",
+   "tgt_id": "Programa de Fidelidade Ponto Certo",
+   "description": "Diretoria de Marketing —administra→ Programa de Fidelidade Ponto Certo: Quem cuida dele é o time de Marketing",
+   "keywords": "administra",
+   "weight": 2.0,
+   "source_id": "chunk-cb4894c555b3",
+   "file_path": "faq_atendimento.txt"
+  },
+  {
+   "src_id": "Mercantil Aurora S.A.",
+   "tgt_id": "Programa de Fidelidade Ponto Certo",
+   "description": "Mercantil Aurora S.A. —mantem→ Programa de Fidelidade Ponto Certo: clube de pontos da Aurora",
+   "keywords": "mantem",
+   "weight": 2.0,
+   "source_id": "chunk-cb4894c555b3",
+   "file_path": "faq_atendimento.txt"
+  },
+  {
+   "src_id": "Categoria Ouro",
+   "tgt_id": "Programa de Fidelidade Ponto Certo",
+   "description": "Categoria Ouro —parte de→ Programa de Fidelidade Ponto Certo: você chega ao nível Gold do Ponto Certo",
+   "keywords": "parte de",
+   "weight": 1.0,
+   "source_id": "chunk-cb4894c555b3",
+   "file_path": "faq_atendimento.txt"
+  },
+  {
+   "src_id": "Categoria Ouro",
+   "tgt_id": "Central de Atendimento",
+   "description": "Categoria Ouro —tem prioridade em→ Central de Atendimento: atendimento prioritário na Central de Atendimento",
+   "keywords": "tem prioridade em",
+   "weight": 1.0,
+   "source_id": "chunk-cb4894c555b3",
+   "file_path": "faq_atendimento.txt"
+  },
+  {
+   "src_id": "Banco Litoral",
+   "tgt_id": "cartão Aurora Litoral",
+   "description": "Banco Litoral —emite→ cartão Aurora Litoral: cartão Aurora Litoral, emitido pelo Banco Litoral",
+   "keywords": "emite",
+   "weight": 1.0,
+   "source_id": "chunk-cb4894c555b3",
+   "file_path": "faq_atendimento.txt"
+  },
+  {
+   "src_id": "cartão Aurora Litoral",
+   "tgt_id": "Programa de Fidelidade Ponto Certo",
+   "description": "cartão Aurora Litoral —pontua em→ Programa de Fidelidade Ponto Certo: valem pontos em dobro no Ponto Certo",
+   "keywords": "pontua em",
+   "weight": 1.0,
+   "source_id": "chunk-cb4894c555b3",
+   "file_path": "faq_atendimento.txt"
+  },
+  {
+   "src_id": "Banco Litoral",
+   "tgt_id": "Programa de Fidelidade Ponto Certo",
+   "description": "Banco Litoral —parceiro de→ Programa de Fidelidade Ponto Certo: O Banco Litoral é o emissor do cartão de crédito vinculado ao Programa de Fidelidade Ponto Certo",
+   "keywords": "parceiro de",
+   "weight": 1.0,
+   "source_id": "chunk-0f2f53f847fc",
+   "file_path": "regulamento_ponto_certo.md"
+  }
+ ]
+}

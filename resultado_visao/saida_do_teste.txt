@@ -1,0 +1,17 @@
+braço | entidades | relações | barras (valor exato) | linha (±15 mil) | linha marcada como estimativa | organograma | fluxograma | nó inventado
+1. sem visão (só OCR) | 8 | 1 | 0/4 | 0/6 | 0/6 | 0/4 | 0/4 | não
+2. com visão | 27 | 29 | 4/4 | 6/6 | 6/6 | 4/4 | 4/4 | não
+3. visão que inventa, modo padrão | 28 | 31 | 4/4 | 6/6 | 6/6 | 4/4 | 4/4 | sim
+4. visão que inventa, modo estrito | 25 | 27 | 2/4 | 6/6 | 6/6 | 4/4 | 4/4 | não
+Figuras enviadas ao modelo de visão: 4 [('organograma.png', 1), ('processo_resgate.docx', 1), ('relatorio_trimestral.pdf', 1), ('relatorio_trimestral.pdf', 2)]
+Conferência por OCR (braço 2):
+  organograma.png · organograma.png                              números 0/0 · rótulos 5/5 · estimados 0
+  processo_resgate.docx · Figura 1 Fluxo de resgate de pontos          números 1/1 · rótulos 5/5 · estimados 0
+  relatorio_trimestral.pdf · Figura 1 Resgates de pontos por trimestre    números 5/5 · rótulos 2/4 · estimados 0
+  relatorio_trimestral.pdf · Figura 2 Participantes ativos por mês        números 5/9 · rótulos 6/6 · estimados 6
+Origem das relações (braço 2): {'vision': 18, 'structure': 10, 'llm': 1}
+'Gerência de CRM' : ['organograma.png', 'relatorio_trimestral.pdf'] | métodos ['llm', 'vision']
+'T4'              : Trimestre em 'Figura 1 Resgates de pontos por trimestre'. Resgates (milhões de pontos): 34 | [('Resgates (milhões de pontos)', '34', 'relatorio_trimestral.pdf', 1)]
+Nós de figura     : ['Figura 1 Fluxo de resgate de pontos', 'Figura 1 Resgates de pontos por trimestre', 'Figura 2 Participantes ativos por mês', 'organograma.png']
+Apelidos          : {'Figura 1 Fluxo de resgate de pontos': ['Figura 1 (processo_resgate.docx)'], 'Figura 1 Resgates de pontos por trimestre': ['Figura 1 (relatorio_trimestral.pdf)'], 'Figura 2 Participantes ativos por mês': ['Figura 2'], 'organograma.png': []}
+OK: gabarito atingido.

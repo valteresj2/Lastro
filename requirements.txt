@@ -1,0 +1,21 @@
+# kg_compiler: dependências. Versões não fixadas (nenhuma foi instalada e testada nesta máquina);
+# depois da primeira instalação que passar nos testes, fixe com: pip freeze > requirements.lock
+
+# --- pipeline (kg_compiler.py, kg_consolidate.py) ---
+pymupdf4llm        # PDF -> Markdown (AGPL; traz o pymupdf). Para produto fechado, trocar por Docling ou MinerU
+python-docx        # DOCX
+openpyxl           # XLSX
+rapidfuzz          # similaridade de nomes (sem ele cai no difflib, mais lento)
+networkx           # exportação GraphML
+pillow             # tamanho e leitura de imagens
+pytesseract        # OCR; exige o Tesseract instalado no sistema (e o idioma "por")
+numpy              # só para a consolidação com embeddings (embed=...)
+
+# --- opcionais ---
+pdfplumber         # parser de PDF alternativo, usado se o pymupdf4llm não estiver instalado
+spacy              # modo offline (sem LLM); depois: python -m spacy download pt_core_news_sm
+lightrag-hku       # inserir a base em um LightRAG (insert_into_lightrag, lightrag_check.py)
+
+# --- só para os testes ---
+matplotlib         # make_corpus_visao.py gera os gráficos do teste de visão
+scikit-learn       # lightrag_check.py usa embedding léxico (HashingVectorizer)

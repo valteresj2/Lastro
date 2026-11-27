@@ -1,0 +1,376 @@
+{
+  "schema": {
+    "entity_types": [
+      "Programa",
+      "Area",
+      "Campanha",
+      "Elemento"
+    ],
+    "relation_types": [],
+    "type_hints": {},
+    "glossary": {},
+    "attribute_types": []
+  },
+  "chunks": [
+    {
+      "id": "chunk-217b3e82f5a2",
+      "doc": "organograma.png",
+      "kind": "figure",
+      "text": "organograma.png\nOrganograma da área de fidelidade\n\nDiretoria de Marketing\n\nGerência de Fidelidade Gerência de CRM\n\nEquipe Ponto Certo Equipe Parcerias",
+      "heading_path": [],
+      "pages": [],
+      "order": 0,
+      "rows": null,
+      "caption": "organograma.png",
+      "locator": "",
+      "terms": [],
+      "source": "",
+      "ocr": "",
+      "context": "organograma.png"
+    },
+    {
+      "id": "chunk-5ec92ef4ddf9",
+      "doc": "processo_resgate.docx",
+      "kind": "text",
+      "text": "O resgate é atendido pela Central de Atendimento conforme o fluxo abaixo.\n\nFigura 1 Fluxo de resgate de pontos",
+      "heading_path": [
+        "Processo de resgate de pontos"
+      ],
+      "pages": [],
+      "order": 0,
+      "rows": null,
+      "caption": "",
+      "locator": "",
+      "terms": [],
+      "source": "",
+      "ocr": "",
+      "context": "processo_resgate.docx › Processo de resgate de pontos"
+    },
+    {
+      "id": "chunk-2643fdd0c528",
+      "doc": "relatorio_trimestral.pdf",
+      "kind": "text",
+      "text": "O volume de resgates do Ponto Certo cresceu em todos os trimestres de 2026. A Diretoria de Marketing atribui o salto do quarto trimestre à campanha de Natal.",
+      "heading_path": [
+        "Relatório trimestral do Ponto Certo",
+        "1 Resgates"
+      ],
+      "pages": [
+        1
+      ],
+      "order": 0,
+      "rows": null,
+      "caption": "",
+      "locator": "",
+      "terms": [],
+      "source": "",
+      "ocr": "",
+      "context": "relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 1 Resgates"
+    },
+    {
+      "id": "chunk-5c270507a6a7",
+      "doc": "relatorio_trimestral.pdf",
+      "kind": "figure",
+      "text": "Figura 1 Resgates de pontos por trimestre\nResgates de pontos por trimestre de 2026\n40\n35 34\n» 30\n2\n2 *\n3 20 21\n8 15\nre}—% 12\n€\n10\n5\n0\n71 T2 T3 14",
+      "heading_path": [
+        "Relatório trimestral do Ponto Certo",
+        "1 Resgates"
+      ],
+      "pages": [
+        1
+      ],
+      "order": 1,
+      "rows": null,
+      "caption": "Figura 1 Resgates de pontos por trimestre",
+      "locator": "",
+      "terms": [],
+      "source": "",
+      "ocr": "",
+      "context": "relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 1 Resgates"
+    },
+    {
+      "id": "chunk-868c597093cf",
+      "doc": "relatorio_trimestral.pdf",
+      "kind": "text",
+      "text": "A base ativa do programa é acompanhada mensalmente pela Gerência de CRM.",
+      "heading_path": [
+        "Relatório trimestral do Ponto Certo",
+        "2 Base de participantes"
+      ],
+      "pages": [
+        2
+      ],
+      "order": 2,
+      "rows": null,
+      "caption": "",
+      "locator": "",
+      "terms": [],
+      "source": "",
+      "ocr": "",
+      "context": "relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 2 Base de participantes"
+    },
+    {
+      "id": "chunk-49112ff73db9",
+      "doc": "relatorio_trimestral.pdf",
+      "kind": "figure",
+      "text": "Figura 2 Participantes ativos por mês\nParticipantes ativos do Ponto Certo em 2026\n1250\n1200\n1150\n1100\n1050\n1000\n950\n900\nJan Fev Mar Abr Mai Jun\nmil participantes",
+      "heading_path": [
+        "Relatório trimestral do Ponto Certo",
+        "2 Base de participantes"
+      ],
+      "pages": [
+        2
+      ],
+      "order": 3,
+      "rows": null,
+      "caption": "Figura 2 Participantes ativos por mês",
+      "locator": "",
+      "terms": [],
+      "source": "",
+      "ocr": "",
+      "context": "relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 2 Base de participantes"
+    }
+  ],
+  "entities": [
+    {
+      "name": "organograma.png",
+      "type": "Figure",
+      "description": "Figura em organograma.png.",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-217b3e82f5a2",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "organograma.png (caption)",
+          "method": "structure"
+        }
+      ],
+      "facets": {
+        "organograma.png": "Figura em organograma.png."
+      },
+      "attributes": []
+    },
+    {
+      "name": "Central de Atendimento",
+      "type": "Area",
+      "description": "Atende o resgate de pontos conforme o fluxo.",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-5ec92ef4ddf9",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "O resgate é atendido pela Central de Atendimento conforme o fluxo abaixo. Figura 1 Fluxo de resgate de pontos",
+          "method": "llm"
+        }
+      ],
+      "facets": {
+        "processo_resgate.docx": "Atende o resgate de pontos conforme o fluxo."
+      },
+      "attributes": []
+    },
+    {
+      "name": "Ponto Certo",
+      "type": "Programa",
+      "description": "Programa cujo volume de resgates cresceu em todos os trimestres de 2026.",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-2643fdd0c528",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "O volume de resgates do Ponto Certo cresceu em todos os trimestres de 2026. A Diretoria de Marketing atribui o salto do quarto trimestre à campanha de Nata",
+          "method": "llm"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Programa cujo volume de resgates cresceu em todos os trimestres de 2026."
+      },
+      "attributes": []
+    },
+    {
+      "name": "Diretoria de Marketing",
+      "type": "Area",
+      "description": "Atribui o salto do quarto trimestre à campanha de Natal.",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-2643fdd0c528",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "O volume de resgates do Ponto Certo cresceu em todos os trimestres de 2026. A Diretoria de Marketing atribui o salto do quarto trimestre à campanha de Natal.",
+          "method": "llm"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Atribui o salto do quarto trimestre à campanha de Natal."
+      },
+      "attributes": []
+    },
+    {
+      "name": "campanha de Natal",
+      "type": "Campanha",
+      "description": "Campanha apontada como causa do salto de resgates no quarto trimestre.",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-2643fdd0c528",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "mestres de 2026. A Diretoria de Marketing atribui o salto do quarto trimestre à campanha de Natal.",
+          "method": "llm"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Campanha apontada como causa do salto de resgates no quarto trimestre."
+      },
+      "attributes": []
+    },
+    {
+      "name": "Figura 1 Resgates de pontos por trimestre",
+      "type": "Figure",
+      "description": "Figura em relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 1 Resgates.",
+      "aliases": [
+        "Figura 1"
+      ],
+      "provenance": [
+        {
+          "chunk_id": "chunk-5c270507a6a7",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "p.1 (caption)",
+          "method": "structure"
+        },
+        {
+          "chunk_id": "chunk-5c270507a6a7",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "p.1 (caption)",
+          "method": "structure"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Figura em relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 1 Resgates."
+      },
+      "attributes": []
+    },
+    {
+      "name": "Gerência de CRM",
+      "type": "Area",
+      "description": "Acompanha mensalmente a base ativa do programa.",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-868c597093cf",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "A base ativa do programa é acompanhada mensalmente pela Gerência de CRM.",
+          "method": "llm"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Acompanha mensalmente a base ativa do programa."
+      },
+      "attributes": []
+    },
+    {
+      "name": "Figura 2 Participantes ativos por mês",
+      "type": "Figure",
+      "description": "Figura em relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 2 Base de participantes.",
+      "aliases": [
+        "Figura 2"
+      ],
+      "provenance": [
+        {
+          "chunk_id": "chunk-49112ff73db9",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "p.2 (caption)",
+          "method": "structure"
+        },
+        {
+          "chunk_id": "chunk-49112ff73db9",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "p.2 (caption)",
+          "method": "structure"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Figura em relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 2 Base de participantes."
+      },
+      "attributes": []
+    }
+  ],
+  "relations": [
+    {
+      "src": "Diretoria de Marketing",
+      "tgt": "campanha de Natal",
+      "predicate": "atribui_crescimento_a",
+      "description": "",
+      "weight": 1,
+      "confidence": 0.9,
+      "provenance": [
+        {
+          "chunk_id": "chunk-2643fdd0c528",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "atribui o salto do quarto trimestre à campanha de Natal",
+          "method": "llm"
+        }
+      ]
+    }
+  ],
+  "report": {
+    "documentos": [
+      "organograma.png",
+      "processo_resgate.docx",
+      "relatorio_trimestral.pdf"
+    ],
+    "arquivos_ignorados": [],
+    "chunks": {
+      "figure": 3,
+      "text": 3
+    },
+    "entidades": 8,
+    "entidades_por_tipo": {
+      "Figure": 3,
+      "Area": 3,
+      "Programa": 1,
+      "Campanha": 1
+    },
+    "relacoes": 1,
+    "relacoes_por_metodo": {
+      "llm": 1
+    },
+    "candidatos_brutos": {
+      "entidades": 10,
+      "relacoes": 1
+    },
+    "fusoes_de_entidades": 2,
+    "rejeicoes": {},
+    "falhas_de_llm": 0,
+    "entidades_orfas": 6,
+    "pct_orfas": 75.0,
+    "componentes_conexos": 7,
+    "maior_componente": 2,
+    "cobertura_de_chunks_pct": 100.0,
+    "itens_com_proveniencia_pct": 100.0,
+    "top_grau": [
+      [
+        "Diretoria de Marketing",
+        1
+      ],
+      [
+        "campanha de Natal",
+        1
+      ]
+    ],
+    "entidades_podadas": 0,
+    "trechos_ilegiveis": [],
+    "extrator_de_texto": "LLMExtractor",
+    "entidades_multi_documento": 0,
+    "divergencias": []
+  }
+}

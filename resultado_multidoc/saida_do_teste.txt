@@ -1,0 +1,40 @@
+braço | entidades | relações | pares certos | pares errados | nós do programa | docs no nó do programa | docs no nó Ouro | divergências
+1. versão anterior | 24 | 17 | 0/16 | 0 | 3 | 1 | 1 | 0
+2. nova, sem consolidar | 23 | 17 | 4/16 | 0 | 2 | 2 | 1 | 0
+3. consolidação sem juiz | 20 | 17 | 7/16 | 0 | 2 | 2 | 2 | 0
+4. consolidação com juiz | 15 | 15 | 16/16 | 0 | 1 | 3 | 3 | 1
+
+Fusões (braço 4):
+  Categoria Ouro  =  Ouro   [declarado na fonte: nome_qualificado_pelo_tipo]  sinais=['nome', 'valores_iguais', 'nome_qualificado_pelo_tipo']
+  Categoria Prata  =  Prata   [declarado na fonte: nome_qualificado_pelo_tipo]  sinais=['nome', 'valores_iguais', 'nome_qualificado_pelo_tipo']
+  Diamante  =  categoria Diamante   [declarado na fonte: nome_qualificado_pelo_tipo]  sinais=['nome', 'valores_iguais', 'nome_qualificado_pelo_tipo']
+  PC Fidelidade  =  Programa de Fidelidade Ponto Certo   [confirmado pelo juiz]  sinais=['nome', 'valores_iguais']
+  Aurora  =  Mercantil Aurora S.A.   [confirmado pelo juiz]  sinais=['nome']
+  Categoria Ouro  =  nível Gold   [confirmado pelo juiz]  sinais=['valores_iguais']
+  Categoria Prata  =  nível Silver   [confirmado pelo juiz]  sinais=['valores_iguais']
+  Diretoria de Marketing  =  time de Marketing   [confirmado pelo juiz]  sinais=['mesmo_papel']
+Recusados pelo juiz: [['Aurora', 'cartão Aurora Litoral']]
+Bloqueados pela fonte:
+  Banco Litoral  x  cartão Aurora Litoral   [a fonte relaciona os dois como coisas distintas (emite)]
+  Banco Litoral  x  Banco Litorâneo   [linhas distintas da mesma tabela]
+  Ouro  x  Prata   [linhas distintas da mesma tabela]
+  Ouro  x  categoria Diamante   [linhas distintas da mesma tabela]
+  Prata  x  categoria Diamante   [linhas distintas da mesma tabela]
+Sugestões sem juiz (braço 3): [['PC Fidelidade', 'Programa de Fidelidade Ponto Certo'], ['Aurora', 'Mercantil Aurora S.A.'], ['Aurora', 'cartão Aurora Litoral'], ['Categoria Ouro', 'nível Gold'], ['Categoria Prata', 'nível Silver'], ['Ouro', 'nível Gold'], ['Prata', 'nível Silver']]
+Juiz: respondidos 6 | sem resposta gravada []
+
+Divergências (braço 4):
+  Programa de Fidelidade Ponto Certo · validade_dos_pontos: 12 meses ['faq_atendimento.txt']  x  24 meses ['regulamento_ponto_certo.md']
+
+Nó do programa (braço 4): 'Programa de Fidelidade Ponto Certo'; apelidos=['PC Fidelidade', 'Ponto Certo', 'clube de pontos']
+  documentos: ['ata_comite_clientes.docx', 'faq_atendimento.txt', 'regulamento_ponto_certo.md']
+  descrição : [ata_comite_clientes.docx] Programa que fechou o trimestre com 1,2 milhão de participantes ativos. [faq_atendimento.txt] Programa de vantagens da Aurora, cuidado pelo time de Marketing. Os pontos expiram em 12 meses; para trocar por produtos é preciso ter pelo menos 500 pontos. [regulamento_ponto_certo.md] Programa de fidelidade mantido pela Mercantil Aurora S.A.; cada R$ 1,00 em compras gera 1 ponto. Os pontos expiram em 24 meses a contar da data da compra; o resgate mínimo é de 500 pontos.
+  atributos : Atributos: participantes ativos: 1,2 milhão [ata_comite_clientes.docx]; validade dos pontos: 12 meses [faq_atendimento.txt] | 24 meses [regulamento_ponto_certo.md] (DIVERGÊNCIA entre documentos); resgate minimo: 500 pontos [faq_atendimento.txt, regulamento_ponto_certo.md]; regra de acumulo: Cada R$ 1,00 em compras gera 1 ponto [regulamento_ponto_certo.md].
+
+OK: gabarito atingido, nenhuma fusão indevida.
+
+LightRAG (modo local, top_k=3):
+  antes  | Quais benefícios tem a Categoria Ouro?       | frete grátis: sim · atendimento prioritário: NÃO
+  antes  | Em quanto tempo expiram os pontos do Program | 24 meses: sim · 12 meses: sim · DIVERGÊNCIA: NÃO
+  depois | Quais benefícios tem a Categoria Ouro?       | frete grátis: sim · atendimento prioritário: sim
+  depois | Em quanto tempo expiram os pontos do Program | 24 meses: sim · 12 meses: sim · DIVERGÊNCIA: sim

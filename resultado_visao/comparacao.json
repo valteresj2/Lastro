@@ -1,0 +1,46 @@
+[
+ {
+  "braço": "1. sem visão (só OCR)",
+  "entidades": 8,
+  "relações": 1,
+  "barras (valor exato)": "0/4",
+  "linha (±15 mil)": "0/6",
+  "linha marcada como estimativa": "0/6",
+  "organograma": "0/4",
+  "fluxograma": "0/4",
+  "nó inventado": "não"
+ },
+ {
+  "braço": "2. com visão",
+  "entidades": 27,
+  "relações": 29,
+  "barras (valor exato)": "4/4",
+  "linha (±15 mil)": "6/6",
+  "linha marcada como estimativa": "6/6",
+  "organograma": "4/4",
+  "fluxograma": "4/4",
+  "nó inventado": "não"
+ },
+ {
+  "braço": "3. visão que inventa, modo padrão",
+  "entidades": 28,
+  "relações": 31,
+  "barras (valor exato)": "4/4",
+  "linha (±15 mil)": "6/6",
+  "linha marcada como estimativa": "6/6",
+  "organograma": "4/4",
+  "fluxograma": "4/4",
+  "nó inventado": "sim"
+ },
+ {
+  "braço": "4. visão que inventa, modo estrito",
+  "entidades": 25,
+  "relações": 27,
+  "barras (valor exato)": "2/4",
+  "linha (±15 mil)": "6/6",
+  "linha marcada como estimativa": "6/6",
+  "organograma": "4/4",
+  "fluxograma": "4/4",
+  "nó inventado": "não"
+ }
+]

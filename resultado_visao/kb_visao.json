@@ -1,0 +1,1624 @@
+{
+  "schema": {
+    "entity_types": [
+      "Programa",
+      "Area",
+      "Campanha",
+      "Elemento"
+    ],
+    "relation_types": [],
+    "type_hints": {},
+    "glossary": {},
+    "attribute_types": []
+  },
+  "chunks": [
+    {
+      "id": "chunk-0bad21481773",
+      "doc": "organograma.png",
+      "kind": "figure",
+      "text": "organograma.png\nTipo: organograma\nDescrição: Organograma com o título \"Organograma da área de fidelidade\". A Diretoria de Marketing está no topo, com duas gerências abaixo dela. A Gerência de Fidelidade tem duas equipes.\n\nLigações:\n- Gerência de Fidelidade -> Diretoria de Marketing: responde a\n- Gerência de CRM -> Diretoria de Marketing: responde a\n- Equipe Ponto Certo -> Gerência de Fidelidade: responde a\n- Equipe Parcerias -> Gerência de Fidelidade: responde a",
+      "heading_path": [],
+      "pages": [],
+      "order": 0,
+      "rows": null,
+      "caption": "organograma.png",
+      "locator": "",
+      "terms": [],
+      "source": "vision",
+      "ocr": "Organograma da área de fidelidade\n\nDiretoria de Marketing\n\nGerência de Fidelidade Gerência de CRM\n\nEquipe Ponto Certo Equipe Parcerias",
+      "context": "organograma.png"
+    },
+    {
+      "id": "chunk-3f0ff7a2480e",
+      "doc": "processo_resgate.docx",
+      "kind": "text",
+      "text": "O resgate é atendido pela Central de Atendimento conforme o fluxo abaixo.",
+      "heading_path": [
+        "Processo de resgate de pontos"
+      ],
+      "pages": [],
+      "order": 0,
+      "rows": null,
+      "caption": "",
+      "locator": "",
+      "terms": [],
+      "source": "",
+      "ocr": "",
+      "context": "processo_resgate.docx › Processo de resgate de pontos"
+    },
+    {
+      "id": "chunk-9a8d1a523e76",
+      "doc": "processo_resgate.docx",
+      "kind": "figure",
+      "text": "Figura 1 Fluxo de resgate de pontos\nTipo: fluxograma\nDescrição: Fluxograma com o título \"Fluxo de resgate de pontos\". O processo começa quando o cliente solicita o resgate, passa por uma decisão sobre o saldo mínimo de 500 pontos e termina em débito dos pontos ou em recusa.\n\nLigações:\n- Cliente solicita resgate -> Saldo mínimo de 500 pontos?\n- Saldo mínimo de 500 pontos? -> Emite vale-compra: sim\n- Saldo mínimo de 500 pontos? -> Recusa e informa saldo: não\n- Emite vale-compra -> Debita pontos",
+      "heading_path": [
+        "Processo de resgate de pontos"
+      ],
+      "pages": [],
+      "order": 1,
+      "rows": null,
+      "caption": "Figura 1 Fluxo de resgate de pontos",
+      "locator": "",
+      "terms": [],
+      "source": "vision",
+      "ocr": "Fluxo de resgate de pontos\n\nCliente solicita resgate aldo mínimo de 500 ponto Emite vale-compra\n\nRecusa e informa saldo Debita pontos",
+      "context": "processo_resgate.docx › Processo de resgate de pontos"
+    },
+    {
+      "id": "chunk-2643fdd0c528",
+      "doc": "relatorio_trimestral.pdf",
+      "kind": "text",
+      "text": "O volume de resgates do Ponto Certo cresceu em todos os trimestres de 2026. A Diretoria de Marketing atribui o salto do quarto trimestre à campanha de Natal.",
+      "heading_path": [
+        "Relatório trimestral do Ponto Certo",
+        "1 Resgates"
+      ],
+      "pages": [
+        1
+      ],
+      "order": 0,
+      "rows": null,
+      "caption": "",
+      "locator": "",
+      "terms": [],
+      "source": "",
+      "ocr": "",
+      "context": "relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 1 Resgates"
+    },
+    {
+      "id": "chunk-f5e3e9d35ee5",
+      "doc": "relatorio_trimestral.pdf",
+      "kind": "figure",
+      "text": "Figura 1 Resgates de pontos por trimestre\nTipo: gráfico de barras\nDescrição: Gráfico de barras com o título \"Resgates de pontos por trimestre de 2026\". O eixo vertical está em milhões de pontos e cada barra traz o valor escrito acima dela. Os resgates crescem de T1 a T4.",
+      "heading_path": [
+        "Relatório trimestral do Ponto Certo",
+        "1 Resgates"
+      ],
+      "pages": [
+        1
+      ],
+      "order": 1,
+      "rows": null,
+      "caption": "Figura 1 Resgates de pontos por trimestre",
+      "locator": "",
+      "terms": [],
+      "source": "vision",
+      "ocr": "Resgates de pontos por trimestre de 2026\n40\n35 34\n» 30\n2\n2 *\n3 20 21\n8 15\nre}—% 12\n€\n10\n5\n0\n71 T2 T3 14",
+      "context": "relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 1 Resgates"
+    },
+    {
+      "id": "chunk-9921703937c6",
+      "doc": "relatorio_trimestral.pdf",
+      "kind": "table",
+      "text": "Figura 1 Resgates de pontos por trimestre\n| Trimestre | Resgates (milhões de pontos) |\n|---|---|\n| T1 | 12 |\n| T2 | 15 |\n| T3 | 21 |\n| T4 | 34 |",
+      "heading_path": [
+        "Relatório trimestral do Ponto Certo",
+        "1 Resgates"
+      ],
+      "pages": [
+        1
+      ],
+      "order": 2,
+      "rows": [
+        [
+          "Trimestre",
+          "Resgates (milhões de pontos)"
+        ],
+        [
+          "T1",
+          "12"
+        ],
+        [
+          "T2",
+          "15"
+        ],
+        [
+          "T3",
+          "21"
+        ],
+        [
+          "T4",
+          "34"
+        ]
+      ],
+      "caption": "Figura 1 Resgates de pontos por trimestre",
+      "locator": "figura 1",
+      "terms": [],
+      "source": "vision",
+      "ocr": "Resgates de pontos por trimestre de 2026\n40\n35 34\n» 30\n2\n2 *\n3 20 21\n8 15\nre}—% 12\n€\n10\n5\n0\n71 T2 T3 14",
+      "context": "relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 1 Resgates"
+    },
+    {
+      "id": "chunk-1fdfa257b896",
+      "doc": "relatorio_trimestral.pdf",
+      "kind": "text",
+      "text": "A base ativa do programa é acompanhada mensalmente pela Gerência de CRM.",
+      "heading_path": [
+        "Relatório trimestral do Ponto Certo",
+        "2 Base de participantes"
+      ],
+      "pages": [
+        2
+      ],
+      "order": 3,
+      "rows": null,
+      "caption": "",
+      "locator": "",
+      "terms": [],
+      "source": "",
+      "ocr": "",
+      "context": "relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 2 Base de participantes"
+    },
+    {
+      "id": "chunk-26ece1060c97",
+      "doc": "relatorio_trimestral.pdf",
+      "kind": "figure",
+      "text": "Figura 2 Participantes ativos por mês\nTipo: gráfico de linha\nDescrição: Gráfico de linha com o título \"Participantes ativos do Ponto Certo em 2026\". O eixo vertical está em mil participantes, de 900 a 1250. Os pontos não trazem o valor escrito; os números abaixo foram estimados pelas linhas de grade. A série cresce todos os meses, de janeiro a junho.",
+      "heading_path": [
+        "Relatório trimestral do Ponto Certo",
+        "2 Base de participantes"
+      ],
+      "pages": [
+        2
+      ],
+      "order": 4,
+      "rows": null,
+      "caption": "Figura 2 Participantes ativos por mês",
+      "locator": "",
+      "terms": [],
+      "source": "vision",
+      "ocr": "Participantes ativos do Ponto Certo em 2026\n1250\n1200\n1150\n1100\n1050\n1000\n950\n900\nJan Fev Mar Abr Mai Jun\nmil participantes",
+      "context": "relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 2 Base de participantes"
+    },
+    {
+      "id": "chunk-a9ead617de0c",
+      "doc": "relatorio_trimestral.pdf",
+      "kind": "table",
+      "text": "Figura 2 Participantes ativos por mês\n| Mês | Participantes ativos (mil) |\n|---|---|\n| Jan | ~950 |\n| Fev | ~1010 |\n| Mar | ~1080 |\n| Abr | ~1120 |\n| Mai | ~1170 |\n| Jun | ~1200 |",
+      "heading_path": [
+        "Relatório trimestral do Ponto Certo",
+        "2 Base de participantes"
+      ],
+      "pages": [
+        2
+      ],
+      "order": 5,
+      "rows": [
+        [
+          "Mês",
+          "Participantes ativos (mil)"
+        ],
+        [
+          "Jan",
+          "~950"
+        ],
+        [
+          "Fev",
+          "~1010"
+        ],
+        [
+          "Mar",
+          "~1080"
+        ],
+        [
+          "Abr",
+          "~1120"
+        ],
+        [
+          "Mai",
+          "~1170"
+        ],
+        [
+          "Jun",
+          "~1200"
+        ]
+      ],
+      "caption": "Figura 2 Participantes ativos por mês",
+      "locator": "figura 2",
+      "terms": [],
+      "source": "vision",
+      "ocr": "Participantes ativos do Ponto Certo em 2026\n1250\n1200\n1150\n1100\n1050\n1000\n950\n900\nJan Fev Mar Abr Mai Jun\nmil participantes",
+      "context": "relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 2 Base de participantes"
+    }
+  ],
+  "entities": [
+    {
+      "name": "organograma.png",
+      "type": "Figure",
+      "description": "Figura em organograma.png.",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "organograma.png (caption)",
+          "method": "structure"
+        }
+      ],
+      "facets": {
+        "organograma.png": "Figura em organograma.png."
+      },
+      "attributes": []
+    },
+    {
+      "name": "Gerência de Fidelidade",
+      "type": "Elemento",
+      "description": "",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "Gerência de Fidelidade -> Diretoria de Marketing: responde a",
+          "method": "vision"
+        },
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "Equipe Ponto Certo -> Gerência de Fidelidade: responde a",
+          "method": "vision"
+        },
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "Equipe Parcerias -> Gerência de Fidelidade: responde a",
+          "method": "vision"
+        }
+      ],
+      "facets": {},
+      "attributes": []
+    },
+    {
+      "name": "Diretoria de Marketing",
+      "type": "Elemento",
+      "description": "Atribui o salto do quarto trimestre à campanha de Natal.",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "Gerência de Fidelidade -> Diretoria de Marketing: responde a",
+          "method": "vision"
+        },
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "Gerência de CRM -> Diretoria de Marketing: responde a",
+          "method": "vision"
+        },
+        {
+          "chunk_id": "chunk-2643fdd0c528",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "O volume de resgates do Ponto Certo cresceu em todos os trimestres de 2026. A Diretoria de Marketing atribui o salto do quarto trimestre à campanha de Natal.",
+          "method": "llm"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Atribui o salto do quarto trimestre à campanha de Natal."
+      },
+      "attributes": []
+    },
+    {
+      "name": "Gerência de CRM",
+      "type": "Area",
+      "description": "Acompanha mensalmente a base ativa do programa.",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "Gerência de CRM -> Diretoria de Marketing: responde a",
+          "method": "vision"
+        },
+        {
+          "chunk_id": "chunk-1fdfa257b896",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "A base ativa do programa é acompanhada mensalmente pela Gerência de CRM.",
+          "method": "llm"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Acompanha mensalmente a base ativa do programa."
+      },
+      "attributes": []
+    },
+    {
+      "name": "Equipe Ponto Certo",
+      "type": "Elemento",
+      "description": "",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "Equipe Ponto Certo -> Gerência de Fidelidade: responde a",
+          "method": "vision"
+        }
+      ],
+      "facets": {},
+      "attributes": []
+    },
+    {
+      "name": "Equipe Parcerias",
+      "type": "Elemento",
+      "description": "",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "Equipe Parcerias -> Gerência de Fidelidade: responde a",
+          "method": "vision"
+        }
+      ],
+      "facets": {},
+      "attributes": []
+    },
+    {
+      "name": "Central de Atendimento",
+      "type": "Area",
+      "description": "Atende o resgate de pontos conforme o fluxo.",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-3f0ff7a2480e",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "O resgate é atendido pela Central de Atendimento conforme o fluxo abaixo.",
+          "method": "llm"
+        }
+      ],
+      "facets": {
+        "processo_resgate.docx": "Atende o resgate de pontos conforme o fluxo."
+      },
+      "attributes": []
+    },
+    {
+      "name": "Figura 1 Fluxo de resgate de pontos",
+      "type": "Figure",
+      "description": "Figura em processo_resgate.docx › Processo de resgate de pontos.",
+      "aliases": [
+        "Figura 1 (processo_resgate.docx)"
+      ],
+      "provenance": [
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "processo_resgate.docx (caption)",
+          "method": "structure"
+        },
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "processo_resgate.docx (caption)",
+          "method": "structure"
+        }
+      ],
+      "facets": {
+        "processo_resgate.docx": "Figura em processo_resgate.docx › Processo de resgate de pontos."
+      },
+      "attributes": []
+    },
+    {
+      "name": "Cliente solicita resgate",
+      "type": "Elemento",
+      "description": "",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "Cliente solicita resgate -> Saldo mínimo de 500 pontos?",
+          "method": "vision"
+        }
+      ],
+      "facets": {},
+      "attributes": []
+    },
+    {
+      "name": "Saldo mínimo de 500 pontos?",
+      "type": "Elemento",
+      "description": "",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "Cliente solicita resgate -> Saldo mínimo de 500 pontos?",
+          "method": "vision"
+        },
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "Saldo mínimo de 500 pontos? -> Emite vale-compra: sim",
+          "method": "vision"
+        },
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "Saldo mínimo de 500 pontos? -> Recusa e informa saldo: não",
+          "method": "vision"
+        }
+      ],
+      "facets": {},
+      "attributes": []
+    },
+    {
+      "name": "Emite vale-compra",
+      "type": "Elemento",
+      "description": "",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "Saldo mínimo de 500 pontos? -> Emite vale-compra: sim",
+          "method": "vision"
+        },
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "Emite vale-compra -> Debita pontos",
+          "method": "vision"
+        }
+      ],
+      "facets": {},
+      "attributes": []
+    },
+    {
+      "name": "Recusa e informa saldo",
+      "type": "Elemento",
+      "description": "",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "Saldo mínimo de 500 pontos? -> Recusa e informa saldo: não",
+          "method": "vision"
+        }
+      ],
+      "facets": {},
+      "attributes": []
+    },
+    {
+      "name": "Debita pontos",
+      "type": "Elemento",
+      "description": "",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "Emite vale-compra -> Debita pontos",
+          "method": "vision"
+        }
+      ],
+      "facets": {},
+      "attributes": []
+    },
+    {
+      "name": "Ponto Certo",
+      "type": "Programa",
+      "description": "Programa cujo volume de resgates cresceu em todos os trimestres de 2026.",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-2643fdd0c528",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "O volume de resgates do Ponto Certo cresceu em todos os trimestres de 2026. A Diretoria de Marketing atribui o salto do quarto trimestre à campanha de Nata",
+          "method": "llm"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Programa cujo volume de resgates cresceu em todos os trimestres de 2026."
+      },
+      "attributes": []
+    },
+    {
+      "name": "campanha de Natal",
+      "type": "Campanha",
+      "description": "Campanha apontada como causa do salto de resgates no quarto trimestre.",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-2643fdd0c528",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "mestres de 2026. A Diretoria de Marketing atribui o salto do quarto trimestre à campanha de Natal.",
+          "method": "llm"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Campanha apontada como causa do salto de resgates no quarto trimestre."
+      },
+      "attributes": []
+    },
+    {
+      "name": "Figura 1 Resgates de pontos por trimestre",
+      "type": "Figure",
+      "description": "Figura em relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 1 Resgates. Tabela em relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 1 Resgates com colunas: Trimestre, Resgates (milhões de pontos).",
+      "aliases": [
+        "Figura 1 (relatorio_trimestral.pdf)"
+      ],
+      "provenance": [
+        {
+          "chunk_id": "chunk-f5e3e9d35ee5",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "p.1 (caption)",
+          "method": "structure"
+        },
+        {
+          "chunk_id": "chunk-f5e3e9d35ee5",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "p.1 (caption)",
+          "method": "structure"
+        },
+        {
+          "chunk_id": "chunk-9921703937c6",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "figura 1 (cabeçalho)",
+          "method": "vision"
+        },
+        {
+          "chunk_id": "chunk-9921703937c6",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "figura 1 (legenda)",
+          "method": "vision"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Figura em relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 1 Resgates. Tabela em relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 1 Resgates com colunas: Trimestre, Resgates (milhões de pontos)."
+      },
+      "attributes": []
+    },
+    {
+      "name": "T1",
+      "type": "Trimestre",
+      "description": "Trimestre em 'Figura 1 Resgates de pontos por trimestre'. Resgates (milhões de pontos): 12",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-9921703937c6",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "figura 1 row 2",
+          "method": "vision"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Trimestre em 'Figura 1 Resgates de pontos por trimestre'. Resgates (milhões de pontos): 12"
+      },
+      "attributes": [
+        {
+          "name": "Resgates (milhões de pontos)",
+          "value": "12",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "chunk_id": "chunk-9921703937c6",
+          "evidence": "figura 1 row 2, col 'Resgates (milhões de pontos)'",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "name": "T2",
+      "type": "Trimestre",
+      "description": "Trimestre em 'Figura 1 Resgates de pontos por trimestre'. Resgates (milhões de pontos): 15",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-9921703937c6",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "figura 1 row 3",
+          "method": "vision"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Trimestre em 'Figura 1 Resgates de pontos por trimestre'. Resgates (milhões de pontos): 15"
+      },
+      "attributes": [
+        {
+          "name": "Resgates (milhões de pontos)",
+          "value": "15",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "chunk_id": "chunk-9921703937c6",
+          "evidence": "figura 1 row 3, col 'Resgates (milhões de pontos)'",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "name": "T3",
+      "type": "Trimestre",
+      "description": "Trimestre em 'Figura 1 Resgates de pontos por trimestre'. Resgates (milhões de pontos): 21",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-9921703937c6",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "figura 1 row 4",
+          "method": "vision"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Trimestre em 'Figura 1 Resgates de pontos por trimestre'. Resgates (milhões de pontos): 21"
+      },
+      "attributes": [
+        {
+          "name": "Resgates (milhões de pontos)",
+          "value": "21",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "chunk_id": "chunk-9921703937c6",
+          "evidence": "figura 1 row 4, col 'Resgates (milhões de pontos)'",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "name": "T4",
+      "type": "Trimestre",
+      "description": "Trimestre em 'Figura 1 Resgates de pontos por trimestre'. Resgates (milhões de pontos): 34",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-9921703937c6",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "figura 1 row 5",
+          "method": "vision"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Trimestre em 'Figura 1 Resgates de pontos por trimestre'. Resgates (milhões de pontos): 34"
+      },
+      "attributes": [
+        {
+          "name": "Resgates (milhões de pontos)",
+          "value": "34",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "chunk_id": "chunk-9921703937c6",
+          "evidence": "figura 1 row 5, col 'Resgates (milhões de pontos)'",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "name": "Figura 2 Participantes ativos por mês",
+      "type": "Figure",
+      "description": "Figura em relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 2 Base de participantes. Tabela em relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 2 Base de participantes com colunas: Mês, Participantes ativos (mil).",
+      "aliases": [
+        "Figura 2"
+      ],
+      "provenance": [
+        {
+          "chunk_id": "chunk-26ece1060c97",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "p.2 (caption)",
+          "method": "structure"
+        },
+        {
+          "chunk_id": "chunk-26ece1060c97",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "p.2 (caption)",
+          "method": "structure"
+        },
+        {
+          "chunk_id": "chunk-a9ead617de0c",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "figura 2 (cabeçalho)",
+          "method": "vision"
+        },
+        {
+          "chunk_id": "chunk-a9ead617de0c",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "figura 2 (legenda)",
+          "method": "vision"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Figura em relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 2 Base de participantes. Tabela em relatorio_trimestral.pdf › Relatório trimestral do Ponto Certo › 2 Base de participantes com colunas: Mês, Participantes ativos (mil)."
+      },
+      "attributes": []
+    },
+    {
+      "name": "Jan",
+      "type": "Mês",
+      "description": "Mês em 'Figura 2 Participantes ativos por mês'. Participantes ativos (mil): ~950",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-a9ead617de0c",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "figura 2 row 2",
+          "method": "vision"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Mês em 'Figura 2 Participantes ativos por mês'. Participantes ativos (mil): ~950"
+      },
+      "attributes": [
+        {
+          "name": "Participantes ativos (mil)",
+          "value": "~950",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "chunk_id": "chunk-a9ead617de0c",
+          "evidence": "figura 2 row 2, col 'Participantes ativos (mil)'",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "name": "Fev",
+      "type": "Mês",
+      "description": "Mês em 'Figura 2 Participantes ativos por mês'. Participantes ativos (mil): ~1010",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-a9ead617de0c",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "figura 2 row 3",
+          "method": "vision"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Mês em 'Figura 2 Participantes ativos por mês'. Participantes ativos (mil): ~1010"
+      },
+      "attributes": [
+        {
+          "name": "Participantes ativos (mil)",
+          "value": "~1010",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "chunk_id": "chunk-a9ead617de0c",
+          "evidence": "figura 2 row 3, col 'Participantes ativos (mil)'",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "name": "Mar",
+      "type": "Mês",
+      "description": "Mês em 'Figura 2 Participantes ativos por mês'. Participantes ativos (mil): ~1080",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-a9ead617de0c",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "figura 2 row 4",
+          "method": "vision"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Mês em 'Figura 2 Participantes ativos por mês'. Participantes ativos (mil): ~1080"
+      },
+      "attributes": [
+        {
+          "name": "Participantes ativos (mil)",
+          "value": "~1080",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "chunk_id": "chunk-a9ead617de0c",
+          "evidence": "figura 2 row 4, col 'Participantes ativos (mil)'",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "name": "Abr",
+      "type": "Mês",
+      "description": "Mês em 'Figura 2 Participantes ativos por mês'. Participantes ativos (mil): ~1120",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-a9ead617de0c",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "figura 2 row 5",
+          "method": "vision"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Mês em 'Figura 2 Participantes ativos por mês'. Participantes ativos (mil): ~1120"
+      },
+      "attributes": [
+        {
+          "name": "Participantes ativos (mil)",
+          "value": "~1120",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "chunk_id": "chunk-a9ead617de0c",
+          "evidence": "figura 2 row 5, col 'Participantes ativos (mil)'",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "name": "Mai",
+      "type": "Mês",
+      "description": "Mês em 'Figura 2 Participantes ativos por mês'. Participantes ativos (mil): ~1170",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-a9ead617de0c",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "figura 2 row 6",
+          "method": "vision"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Mês em 'Figura 2 Participantes ativos por mês'. Participantes ativos (mil): ~1170"
+      },
+      "attributes": [
+        {
+          "name": "Participantes ativos (mil)",
+          "value": "~1170",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "chunk_id": "chunk-a9ead617de0c",
+          "evidence": "figura 2 row 6, col 'Participantes ativos (mil)'",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "name": "Jun",
+      "type": "Mês",
+      "description": "Mês em 'Figura 2 Participantes ativos por mês'. Participantes ativos (mil): ~1200",
+      "aliases": [],
+      "provenance": [
+        {
+          "chunk_id": "chunk-a9ead617de0c",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "figura 2 row 7",
+          "method": "vision"
+        }
+      ],
+      "facets": {
+        "relatorio_trimestral.pdf": "Mês em 'Figura 2 Participantes ativos por mês'. Participantes ativos (mil): ~1200"
+      },
+      "attributes": [
+        {
+          "name": "Participantes ativos (mil)",
+          "value": "~1200",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "chunk_id": "chunk-a9ead617de0c",
+          "evidence": "figura 2 row 7, col 'Participantes ativos (mil)'",
+          "method": "vision"
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "src": "Gerência de Fidelidade",
+      "tgt": "Diretoria de Marketing",
+      "predicate": "responde_a",
+      "description": "Gerência de Fidelidade -> Diretoria de Marketing: responde a",
+      "weight": 1,
+      "confidence": 0.8,
+      "provenance": [
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "Gerência de Fidelidade -> Diretoria de Marketing: responde a",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "src": "Gerência de CRM",
+      "tgt": "Diretoria de Marketing",
+      "predicate": "responde_a",
+      "description": "Gerência de CRM -> Diretoria de Marketing: responde a",
+      "weight": 1,
+      "confidence": 0.8,
+      "provenance": [
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "Gerência de CRM -> Diretoria de Marketing: responde a",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "src": "Equipe Ponto Certo",
+      "tgt": "Gerência de Fidelidade",
+      "predicate": "responde_a",
+      "description": "Equipe Ponto Certo -> Gerência de Fidelidade: responde a",
+      "weight": 1,
+      "confidence": 0.8,
+      "provenance": [
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "Equipe Ponto Certo -> Gerência de Fidelidade: responde a",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "src": "Equipe Parcerias",
+      "tgt": "Gerência de Fidelidade",
+      "predicate": "responde_a",
+      "description": "Equipe Parcerias -> Gerência de Fidelidade: responde a",
+      "weight": 1,
+      "confidence": 0.8,
+      "provenance": [
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "Equipe Parcerias -> Gerência de Fidelidade: responde a",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "src": "organograma.png",
+      "tgt": "Gerência de Fidelidade",
+      "predicate": "shows",
+      "description": "A figura 'organograma.png' contém o rótulo 'Gerência de Fidelidade'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "organograma.png, figure text (OCR)",
+          "method": "structure"
+        },
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "organograma.png, figure text (OCR)",
+          "method": "structure"
+        },
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "organograma.png, figure text (OCR)",
+          "method": "structure"
+        }
+      ]
+    },
+    {
+      "src": "organograma.png",
+      "tgt": "Diretoria de Marketing",
+      "predicate": "shows",
+      "description": "A figura 'organograma.png' contém o rótulo 'Diretoria de Marketing'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "organograma.png, figure text (OCR)",
+          "method": "structure"
+        },
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "organograma.png, figure text (OCR)",
+          "method": "structure"
+        }
+      ]
+    },
+    {
+      "src": "organograma.png",
+      "tgt": "Gerência de CRM",
+      "predicate": "shows",
+      "description": "A figura 'organograma.png' contém o rótulo 'Gerência de CRM'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "organograma.png, figure text (OCR)",
+          "method": "structure"
+        }
+      ]
+    },
+    {
+      "src": "organograma.png",
+      "tgt": "Equipe Ponto Certo",
+      "predicate": "shows",
+      "description": "A figura 'organograma.png' contém o rótulo 'Equipe Ponto Certo'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "organograma.png, figure text (OCR)",
+          "method": "structure"
+        }
+      ]
+    },
+    {
+      "src": "organograma.png",
+      "tgt": "Equipe Parcerias",
+      "predicate": "shows",
+      "description": "A figura 'organograma.png' contém o rótulo 'Equipe Parcerias'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-0bad21481773",
+          "doc": "organograma.png",
+          "page": null,
+          "evidence": "organograma.png, figure text (OCR)",
+          "method": "structure"
+        }
+      ]
+    },
+    {
+      "src": "Cliente solicita resgate",
+      "tgt": "Saldo mínimo de 500 pontos?",
+      "predicate": "liga_a",
+      "description": "Cliente solicita resgate -> Saldo mínimo de 500 pontos?",
+      "weight": 1,
+      "confidence": 0.8,
+      "provenance": [
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "Cliente solicita resgate -> Saldo mínimo de 500 pontos?",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "src": "Saldo mínimo de 500 pontos?",
+      "tgt": "Emite vale-compra",
+      "predicate": "sim",
+      "description": "Saldo mínimo de 500 pontos? -> Emite vale-compra: sim",
+      "weight": 1,
+      "confidence": 0.8,
+      "provenance": [
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "Saldo mínimo de 500 pontos? -> Emite vale-compra: sim",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "src": "Saldo mínimo de 500 pontos?",
+      "tgt": "Recusa e informa saldo",
+      "predicate": "não",
+      "description": "Saldo mínimo de 500 pontos? -> Recusa e informa saldo: não",
+      "weight": 1,
+      "confidence": 0.8,
+      "provenance": [
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "Saldo mínimo de 500 pontos? -> Recusa e informa saldo: não",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "src": "Emite vale-compra",
+      "tgt": "Debita pontos",
+      "predicate": "liga_a",
+      "description": "Emite vale-compra -> Debita pontos",
+      "weight": 1,
+      "confidence": 0.8,
+      "provenance": [
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "Emite vale-compra -> Debita pontos",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "src": "Figura 1 Fluxo de resgate de pontos",
+      "tgt": "Cliente solicita resgate",
+      "predicate": "shows",
+      "description": "A figura 'Figura 1 Fluxo de resgate de pontos' contém o rótulo 'Cliente solicita resgate'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "processo_resgate.docx, figure text (OCR)",
+          "method": "structure"
+        }
+      ]
+    },
+    {
+      "src": "Figura 1 Fluxo de resgate de pontos",
+      "tgt": "Saldo mínimo de 500 pontos?",
+      "predicate": "shows",
+      "description": "A figura 'Figura 1 Fluxo de resgate de pontos' contém o rótulo 'Saldo mínimo de 500 pontos?'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "processo_resgate.docx, figure text (OCR)",
+          "method": "structure"
+        },
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "processo_resgate.docx, figure text (OCR)",
+          "method": "structure"
+        },
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "processo_resgate.docx, figure text (OCR)",
+          "method": "structure"
+        }
+      ]
+    },
+    {
+      "src": "Figura 1 Fluxo de resgate de pontos",
+      "tgt": "Emite vale-compra",
+      "predicate": "shows",
+      "description": "A figura 'Figura 1 Fluxo de resgate de pontos' contém o rótulo 'Emite vale-compra'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "processo_resgate.docx, figure text (OCR)",
+          "method": "structure"
+        },
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "processo_resgate.docx, figure text (OCR)",
+          "method": "structure"
+        }
+      ]
+    },
+    {
+      "src": "Figura 1 Fluxo de resgate de pontos",
+      "tgt": "Recusa e informa saldo",
+      "predicate": "shows",
+      "description": "A figura 'Figura 1 Fluxo de resgate de pontos' contém o rótulo 'Recusa e informa saldo'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "processo_resgate.docx, figure text (OCR)",
+          "method": "structure"
+        }
+      ]
+    },
+    {
+      "src": "Figura 1 Fluxo de resgate de pontos",
+      "tgt": "Debita pontos",
+      "predicate": "shows",
+      "description": "A figura 'Figura 1 Fluxo de resgate de pontos' contém o rótulo 'Debita pontos'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-9a8d1a523e76",
+          "doc": "processo_resgate.docx",
+          "page": null,
+          "evidence": "processo_resgate.docx, figure text (OCR)",
+          "method": "structure"
+        }
+      ]
+    },
+    {
+      "src": "Diretoria de Marketing",
+      "tgt": "campanha de Natal",
+      "predicate": "atribui_crescimento_a",
+      "description": "",
+      "weight": 1,
+      "confidence": 0.9,
+      "provenance": [
+        {
+          "chunk_id": "chunk-2643fdd0c528",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "atribui o salto do quarto trimestre à campanha de Natal",
+          "method": "llm"
+        }
+      ]
+    },
+    {
+      "src": "T1",
+      "tgt": "Figura 1 Resgates de pontos por trimestre",
+      "predicate": "listed_in",
+      "description": "'T1' é uma linha da tabela 'Figura 1 Resgates de pontos por trimestre'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-9921703937c6",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "figura 1 row 2",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "src": "T2",
+      "tgt": "Figura 1 Resgates de pontos por trimestre",
+      "predicate": "listed_in",
+      "description": "'T2' é uma linha da tabela 'Figura 1 Resgates de pontos por trimestre'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-9921703937c6",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "figura 1 row 3",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "src": "T3",
+      "tgt": "Figura 1 Resgates de pontos por trimestre",
+      "predicate": "listed_in",
+      "description": "'T3' é uma linha da tabela 'Figura 1 Resgates de pontos por trimestre'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-9921703937c6",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "figura 1 row 4",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "src": "T4",
+      "tgt": "Figura 1 Resgates de pontos por trimestre",
+      "predicate": "listed_in",
+      "description": "'T4' é uma linha da tabela 'Figura 1 Resgates de pontos por trimestre'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-9921703937c6",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 1,
+          "evidence": "figura 1 row 5",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "src": "Jan",
+      "tgt": "Figura 2 Participantes ativos por mês",
+      "predicate": "listed_in",
+      "description": "'Jan' é uma linha da tabela 'Figura 2 Participantes ativos por mês'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-a9ead617de0c",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "figura 2 row 2",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "src": "Fev",
+      "tgt": "Figura 2 Participantes ativos por mês",
+      "predicate": "listed_in",
+      "description": "'Fev' é uma linha da tabela 'Figura 2 Participantes ativos por mês'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-a9ead617de0c",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "figura 2 row 3",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "src": "Mar",
+      "tgt": "Figura 2 Participantes ativos por mês",
+      "predicate": "listed_in",
+      "description": "'Mar' é uma linha da tabela 'Figura 2 Participantes ativos por mês'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-a9ead617de0c",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "figura 2 row 4",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "src": "Abr",
+      "tgt": "Figura 2 Participantes ativos por mês",
+      "predicate": "listed_in",
+      "description": "'Abr' é uma linha da tabela 'Figura 2 Participantes ativos por mês'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-a9ead617de0c",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "figura 2 row 5",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "src": "Mai",
+      "tgt": "Figura 2 Participantes ativos por mês",
+      "predicate": "listed_in",
+      "description": "'Mai' é uma linha da tabela 'Figura 2 Participantes ativos por mês'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-a9ead617de0c",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "figura 2 row 6",
+          "method": "vision"
+        }
+      ]
+    },
+    {
+      "src": "Jun",
+      "tgt": "Figura 2 Participantes ativos por mês",
+      "predicate": "listed_in",
+      "description": "'Jun' é uma linha da tabela 'Figura 2 Participantes ativos por mês'.",
+      "weight": 1,
+      "confidence": 1.0,
+      "provenance": [
+        {
+          "chunk_id": "chunk-a9ead617de0c",
+          "doc": "relatorio_trimestral.pdf",
+          "page": 2,
+          "evidence": "figura 2 row 7",
+          "method": "vision"
+        }
+      ]
+    }
+  ],
+  "report": {
+    "documentos": [
+      "organograma.png",
+      "processo_resgate.docx",
+      "relatorio_trimestral.pdf"
+    ],
+    "arquivos_ignorados": [],
+    "chunks": {
+      "figure": 4,
+      "text": 3,
+      "table": 2
+    },
+    "entidades": 27,
+    "entidades_por_tipo": {
+      "Elemento": 9,
+      "Mês": 6,
+      "Figure": 4,
+      "Trimestre": 4,
+      "Area": 2,
+      "Programa": 1,
+      "Campanha": 1
+    },
+    "relacoes": 29,
+    "relacoes_por_metodo": {
+      "vision": 18,
+      "structure": 10,
+      "llm": 1
+    },
+    "candidatos_brutos": {
+      "entidades": 42,
+      "relacoes": 41
+    },
+    "fusoes_de_entidades": 3,
+    "rejeicoes": {},
+    "falhas_de_llm": 0,
+    "entidades_orfas": 2,
+    "pct_orfas": 7.4,
+    "componentes_conexos": 6,
+    "maior_componente": 7,
+    "cobertura_de_chunks_pct": 100.0,
+    "itens_com_proveniencia_pct": 100.0,
+    "top_grau": [
+      [
+        "Figura 2 Participantes ativos por mês",
+        6
+      ],
+      [
+        "organograma.png",
+        5
+      ],
+      [
+        "Figura 1 Fluxo de resgate de pontos",
+        5
+      ],
+      [
+        "Gerência de Fidelidade",
+        4
+      ],
+      [
+        "Diretoria de Marketing",
+        4
+      ],
+      [
+        "Saldo mínimo de 500 pontos?",
+        4
+      ],
+      [
+        "Figura 1 Resgates de pontos por trimestre",
+        4
+      ],
+      [
+        "Emite vale-compra",
+        3
+      ],
+      [
+        "Gerência de CRM",
+        2
+      ],
+      [
+        "Equipe Ponto Certo",
+        2
+      ]
+    ],
+    "entidades_podadas": 0,
+    "trechos_ilegiveis": [],
+    "extrator_de_texto": "LLMExtractor",
+    "visao": {
+      "figuras": [
+        {
+          "documento": "organograma.png",
+          "pagina": null,
+          "figura": "organograma.png",
+          "tabelas": 0,
+          "ligacoes": 4,
+          "numeros_confirmados_por_ocr": "0/0",
+          "rotulos_confirmados_por_ocr": "5/5",
+          "valores_estimados": 0
+        },
+        {
+          "documento": "processo_resgate.docx",
+          "pagina": null,
+          "figura": "Figura 1 Fluxo de resgate de pontos",
+          "tabelas": 0,
+          "ligacoes": 4,
+          "numeros_confirmados_por_ocr": "1/1",
+          "rotulos_confirmados_por_ocr": "5/5",
+          "valores_estimados": 0
+        },
+        {
+          "documento": "relatorio_trimestral.pdf",
+          "pagina": 1,
+          "figura": "Figura 1 Resgates de pontos por trimestre",
+          "tabelas": 1,
+          "ligacoes": 0,
+          "numeros_confirmados_por_ocr": "5/5",
+          "rotulos_confirmados_por_ocr": "2/4",
+          "valores_estimados": 0
+        },
+        {
+          "documento": "relatorio_trimestral.pdf",
+          "pagina": 2,
+          "figura": "Figura 2 Participantes ativos por mês",
+          "tabelas": 1,
+          "ligacoes": 0,
+          "numeros_confirmados_por_ocr": "5/9",
+          "rotulos_confirmados_por_ocr": "6/6",
+          "valores_estimados": 6
+        }
+      ]
+    },
+    "entidades_multi_documento": 2,
+    "divergencias": []
+  }
+}

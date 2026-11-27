@@ -1,0 +1,46 @@
+[
+ {
+  "braço": "1. versão anterior",
+  "entidades": 24,
+  "relações": 17,
+  "pares certos": "0/16",
+  "pares errados": 0,
+  "nós do programa": 3,
+  "docs no nó do programa": 1,
+  "docs no nó Ouro": 1,
+  "divergências": 0
+ },
+ {
+  "braço": "2. nova, sem consolidar",
+  "entidades": 23,
+  "relações": 17,
+  "pares certos": "4/16",
+  "pares errados": 0,
+  "nós do programa": 2,
+  "docs no nó do programa": 2,
+  "docs no nó Ouro": 1,
+  "divergências": 0
+ },
+ {
+  "braço": "3. consolidação sem juiz",
+  "entidades": 20,
+  "relações": 17,
+  "pares certos": "7/16",
+  "pares errados": 0,
+  "nós do programa": 2,
+  "docs no nó do programa": 2,
+  "docs no nó Ouro": 2,
+  "divergências": 0
+ },
+ {
+  "braço": "4. consolidação com juiz",
+  "entidades": 15,
+  "relações": 15,
+  "pares certos": "16/16",
+  "pares errados": 0,
+  "nós do programa": 1,
+  "docs no nó do programa": 3,
+  "docs no nó Ouro": 3,
+  "divergências": 1
+ }
+]

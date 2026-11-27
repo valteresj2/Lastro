@@ -1,0 +1,6 @@
+# mantém as quebras de linha como estão (LF), para os arquivos de baseline não mudarem no Windows
+* text=auto eol=lf
+*.png binary
+*.pdf binary
+*.docx binary
+*.xlsx binary

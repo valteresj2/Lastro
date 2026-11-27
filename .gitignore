@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# saídas locais (as pastas baseline/ e resultado*/ são versionadas de propósito: a regressão depende delas)
+/out/
+/rag/
+/rag_*/
+/knowledge_base.json
+*.zip
+
+# segredos
+.env
+.env.*
+
+# editor e sistema
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
