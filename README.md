@@ -26,6 +26,19 @@ devolva Markdown (Docling, MinerU) e passe o resultado por `markdown_to_blocks`.
 
     await insert_into_lightrag(rag, kb)             # usa rag.ainsert_custom_kg, sem a extração nativa
 
+Para corpus grande, `llm_workers=8` faz as chamadas de extração em paralelo.
+
+### OpenRouter
+
+`run_openrouter.py` compila arquivos com um modelo do OpenRouter e gera `grafo.html`, o JSON, o
+payload do LightRAG e o GraphML. A chave vem da variável de ambiente, nunca do código:
+
+    $env:OPENROUTER_API_KEY = "sk-or-..."
+    python run_openrouter.py livro.pdf --saida out\livro --titulo "Grafo do livro" --foco "Personagem"
+
+O modelo padrão é `deepseek/deepseek-v4.1-flash-1017` (troque com `OPENROUTER_MODEL`). As respostas
+ficam em `<saida>/cache_llm.json`, então rodar de novo não repete as chamadas já pagas.
+
 ## Uso offline (sem LLM)
 
     kb = build_knowledge_base(["./base"], spacy_model="pt_core_news_sm",
@@ -99,6 +112,7 @@ Passe uma função de visão para que cada figura seja lida por um modelo multim
 | `kg_compiler.py` | O pipeline e os adaptadores |
 | `kg_consolidate.py` | Consolidação entre documentos: candidatos, travas, juiz, divergências |
 | `kg_viz.py` | `export_html(kb, "grafo.html")`: página interativa do grafo |
+| `run_openrouter.py` | Compila com um modelo do OpenRouter (chamadas em paralelo, cache em disco) e gera o HTML |
 | `run_test.py` | Teste com o Redpaper REDP-5110 da IBM (amostra de 18 páginas do repositório do Docling) |
 | `llm_replay.py` | Respostas de extração usadas no teste (ver nota abaixo) |
 | `test_kg_compiler.py` | Validação contra alucinação, resolução de entidades e parsers por formato |

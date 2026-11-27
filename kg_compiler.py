@@ -349,6 +349,10 @@ def _normalize_headings(blocks: list[Block]) -> list[Block]:
     return blocks
 
 
+_CHAPTER_WORD = re.compile(r"(chapter|cap[ií]tulo|part|parte|book|livro|section|se[cç][aã]o|appendix|"
+                           r"ap[êe]ndice|anexo)", re.I)
+
+
 def _is_page_number(token: str) -> bool:
     """Número de página: até 4 dígitos, ou romano até 89 todo em minúsculas ou todo em maiúsculas.
     "I", "Did", "Vi", "mil" e "ml" não contam."""
@@ -393,7 +397,9 @@ def _drop_page_furniture(blocks: list[Block], n_pages: int, dropped: list[Block]
         for b in (page_blocks[0], page_blocks[-1]):
             t = re.sub(r"\s+", " ", b.text.strip())
             rest = _without_page_number(t) if b.kind == "paragraph" and len(t) < 110 else None
-            if rest is not None:
+            if rest is not None and _CHAPTER_WORD.fullmatch(rest):
+                b.kind, b.level = "heading", 1                   # "CAPÍTULO 16" no alto da página é título
+            elif rest is not None:
                 candidates[id(b)] = rest
                 rest_pages[norm(rest)].add(b.page)
     edge = set()
@@ -1026,7 +1032,12 @@ Regras:
 - "name" deve aparecer literalmente no trecho (forma canônica, sem artigos).
 - Toda relação precisa de "evidence": uma citação literal e curta do trecho que a sustenta.
 - Resolva pronomes para o nome da entidade. Prefira poucas relações certas a muitas duvidosas.
-- "aliases" (opcional): outros nomes que o trecho usa para a MESMA entidade, copiados literalmente.
+- Pessoa, lugar ou coisa específica citada por descrição genérica (parentesco, cargo, tratamento,
+  condição: "o pai", "o senhor", "a moça", "a escrava", "o gerente"): use como "name" o nome próprio
+  dela, se ele aparece no trecho. Se o trecho não diz o nome, NÃO crie a entidade nem relações com ela.
+- "aliases" (opcional): outros NOMES da MESMA entidade no trecho, copiados literalmente: nome completo,
+  sigla, apelido próprio, nome falso ou pseudônimo. Nunca descrições genéricas que servem para outras
+  entidades ("senhor", "pai", "moça", "empresa").
 - "attributes" (opcional): fatos pontuais da entidade (prazos, limites, valores, datas), com "value"
   copiado literalmente do trecho. {attribute_rule}
 - Responda apenas com JSON no formato:
@@ -1041,6 +1052,8 @@ Trecho:
 
 
 def _parse_json(text: str) -> dict:
+    if not isinstance(text, str) or not text.strip():            # modelo devolveu conteúdo vazio ou nulo
+        raise ValueError("resposta vazia")
     text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
     start, end = text.find("{"), text.rfind("}")
     if start < 0 or end < 0:
@@ -1071,24 +1084,37 @@ class LLMExtractor:
     `max_consecutive_errors` chunks seguidos (chave inválida, serviço fora), a compilação para.
     """
 
-    def __init__(self, llm: Callable[[str], str], retries: int = 1, max_consecutive_errors: int = 5):
+    def __init__(self, llm: Callable[[str], str], retries: int = 1, max_consecutive_errors: int = 5,
+                 workers: int = 1):
         self.llm, self.retries = llm, retries
         self.max_consecutive_errors = max_consecutive_errors
+        self.workers = workers                                   # chamadas simultâneas ao LLM
         self.failures = 0
         self.errors: list[str] = []
         self._streak = 0
+        self._ready: dict[str, tuple] = {}                       # chunk -> resposta já pedida em paralelo
 
     def prepare(self, chunks, schema) -> None:
-        pass
+        """Com workers > 1, pede as respostas de todos os chunks de texto de uma vez, em paralelo."""
+        todo = [c for c in chunks if c.kind != "table"]
+        if self.workers <= 1 or len(todo) < 2:
+            return
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=self.workers) as pool:
+            answers = list(pool.map(lambda c: self._ask(self._prompt(c, schema)), todo))
+        self._ready = {c.id: a for c, a in zip(todo, answers)}
 
-    def extract(self, chunk: Chunk, schema: Schema):
+    @staticmethod
+    def _prompt(chunk: Chunk, schema: Schema) -> str:
         rule = (f"Predicados permitidos: {', '.join(schema.relation_types)}"
                 if schema.relation_types else "Predicados: verbos curtos em snake_case.")
         attr_rule = (f"Nomes de atributo permitidos: {', '.join(schema.attribute_types)}."
                      if schema.attribute_types else "Use nomes de atributo curtos em snake_case.")
-        prompt = _JSON_PROMPT.format(entity_types=", ".join(schema.entity_types), relation_rule=rule,
-                                     attribute_rule=attr_rule,
-                                     context=chunk.context, text=chunk.text)
+        return _JSON_PROMPT.format(entity_types=", ".join(schema.entity_types), relation_rule=rule,
+                                   attribute_rule=attr_rule, context=chunk.context, text=chunk.text)
+
+    def _ask(self, prompt: str) -> tuple:
+        """(dados | None, erro, a chamada falhou?) depois das tentativas."""
         data, error, call_failed = None, "", False
         for _ in range(self.retries + 1):
             call_failed = False
@@ -1104,6 +1130,10 @@ class LLMExtractor:
                 break
             except (ValueError, TypeError) as exc:
                 data, error = None, f"resposta inválida: {exc}"
+        return data, error, call_failed
+
+    def extract(self, chunk: Chunk, schema: Schema):
+        data, error, call_failed = self._ready.pop(chunk.id, None) or self._ask(self._prompt(chunk, schema))
         if data is None:
             self.failures += 1
             self.errors.append(f"{chunk.id} ({chunk.context}): {error}"[:300])
@@ -1470,10 +1500,25 @@ def resolve_entities(ents: list[RawEntity], fuzzy_threshold: float = 93,
         if e.alias_of:
             surface[_key(e.alias_of)][e.alias_of] += 0
             union(_key(e.alias_of), k)
-        for a in e.aliases:                                      # apelido declarado no mesmo trecho
-            if _key(a):
-                surface[_key(a)][a] += 0
-                union(k, _key(a))
+    # apelido declarado no trecho só funde se apontar sempre para a mesma entidade. "senhor", "pai" ou
+    # "a escrava", declarados para personagens diferentes, são ambíguos e não fundem ninguém.
+    owners: dict[str, set] = defaultdict(set)
+    alias_form: dict[str, str] = {}
+    for e in ents:
+        k = _key(e.name)
+        for a in e.aliases if k else []:
+            if _key(a) and _key(a) != k:
+                owners[_key(a)].add(k)
+                alias_form.setdefault(_key(a), a)
+    pending = dict(owners)
+    while True:
+        done = [ak for ak, ks in pending.items() if len({find(k) for k in ks}) == 1]
+        if not done:
+            break
+        for ak in done:
+            surface[ak][alias_form[ak]] += 0
+            union(next(iter(pending.pop(ak))), ak)
+    ambiguous = set(pending)
     preferred: set = set()
     for short, long_form in (acronyms or {}).items():
         ks, kl = _key(short), _key(long_form)
@@ -1504,6 +1549,9 @@ def resolve_entities(ents: list[RawEntity], fuzzy_threshold: float = 93,
         for k in members:
             forms.update(surface[k])
         best = max(forms, key=lambda n: (len(n.split()) > 1 or len(members) == 1, forms[n], len(n)))
+        single = max((n for n in forms if len(n.split()) == 1), key=lambda n: (forms[n], len(n)), default=None)
+        if single and len(best.split()) > 1 and forms[single] >= 3 * max(1, forms[best]):
+            best = single                                        # "Isaura" (200 vezes) vence "D. Elvira" (10)
         long_forms = [e.alias_of for e in ents if e.alias_of and _key(e.alias_of) in members]
         if long_forms:                                           # sigla definida: fica a forma longa
             best = Counter(long_forms).most_common(1)[0][0]
@@ -1536,7 +1584,7 @@ def resolve_entities(ents: list[RawEntity], fuzzy_threshold: float = 93,
         if e.description and e.description not in facet and len(facet) < 700:
             ent.facets[doc] = (facet + " " + e.description).strip()
         for a in e.aliases:
-            if a != name and a not in ent.aliases:
+            if a != name and a not in ent.aliases and _key(a) not in ambiguous:
                 ent.aliases.append(a)
         for attr, value, ev in e.attributes:
             ent.attributes.append({"name": attr, "value": value, "doc": doc, "page": page,
@@ -1599,6 +1647,7 @@ def build_knowledge_base(
     vision_requires_confirmation: bool = False,
     ocr_lang: str | None = None,
     max_table_chars: int = 6000,
+    llm_workers: int = 1,
 ) -> KnowledgeBase:
     """Compila arquivos em uma KnowledgeBase validada e com proveniência.
 
@@ -1622,6 +1671,7 @@ def build_knowledge_base(
                     a menos que o OCR da mesma imagem ou outro trecho da base a confirme.
     ocr_lang      : idioma do Tesseract (ex.: "por"). Padrão: inglês.
     max_table_chars: tabela maior que isso é dividida em partes, cada uma com cabeçalho e legenda.
+    llm_workers   : chamadas simultâneas ao LLM na extração (1 = uma por vez).
     """
     t = TEMPLATES[lang]
     chunks: list[Chunk] = []
@@ -1653,7 +1703,7 @@ def build_knowledge_base(
                 schema = induce_schema(llm, chunks)
             except Exception as exc:                             # sem schema induzido: segue com o padrão
                 schema_error = f"{type(exc).__name__}: {exc}"[:300]
-    text_extractor = extractor or (LLMExtractor(llm) if llm else SpacyExtractor(spacy_model))
+    text_extractor = extractor or (LLMExtractor(llm, workers=llm_workers) if llm else SpacyExtractor(spacy_model))
     offline = isinstance(text_extractor, SpacyExtractor)
     if prune_isolated_singletons is None:
         prune_isolated_singletons = offline

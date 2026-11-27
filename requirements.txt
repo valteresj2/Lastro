@@ -6,7 +6,8 @@ pymupdf4llm        # PDF -> Markdown (AGPL; traz o pymupdf). Para produto fechad
 python-docx        # DOCX
 openpyxl           # XLSX
 rapidfuzz          # similaridade de nomes (sem ele cai no difflib, mais lento)
-networkx           # exportação GraphML
+networkx           # exportação GraphML e posição dos nós na página HTML
+scipy              # exigido pelo networkx para posicionar os nós (kg_viz.py)
 pillow             # tamanho e leitura de imagens
 pytesseract        # OCR; exige o Tesseract instalado no sistema (e o idioma "por")
 numpy              # só para a consolidação com embeddings (embed=...)
