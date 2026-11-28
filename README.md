@@ -105,6 +105,11 @@ Passe uma função de visão para que cada figura seja lida por um modelo multim
   repete em outra página, é aviso de direitos autorais ou não termina como frase. O que sai por essa
   regra fica em `kb.report["linhas_de_borda_removidas"]`.
 
+## Próxima arquitetura
+
+`docs/projeto_extracao_por_perfis.md` descreve a proposta de extração por perfis, com registro global
+de entidades por coleção. É um projeto; nada dele está implementado.
+
 ## Arquivos
 
 | Arquivo | O que é |
@@ -119,6 +124,7 @@ Passe uma função de visão para que cada figura seja lida por um modelo multim
 | `test_multidoc.py` | Mesmo assunto em 4 documentos (md, txt, xlsx, docx) com gabarito; `--lightrag` compara a recuperação |
 | `test_visao.py` | Gráficos e diagramas em PDF, DOCX e PNG com gabarito; inclui um modelo que inventa |
 | `make_corpus_visao.py` | Gera o corpus do teste de visão (também em `corpus_visao/`) |
+| `medir.py` + `gabarito/` | Mede uma base compilada contra um gabarito (entidades, relações esperadas, perguntas, ruído) |
 | `test_robustez.py` | Erros de rede e respostas fora do formato do LLM, tabelas grandes, linhas na borda da página (só biblioteca padrão) |
 | `test_regression.py` | Compara o resultado do Redpaper com `baseline/` (versão anterior) |
 | `kg_compiler_v1.py` | Versão anterior do pipeline, usada como braço "antes" no teste |

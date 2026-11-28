@@ -1,0 +1,141 @@
+{
+ "escrava_isaura_v1": {
+  "entidades_no_grafo": 251,
+  "relacoes_no_grafo": 432,
+  "entidades_encontradas": 22,
+  "entidades_do_gabarito": 22,
+  "entidades_ausentes": [],
+  "entidades_partidas": {
+   "Isaura": [
+    "Elvira",
+    "Isaura"
+   ],
+   "comendador Almeida": [
+    "comendador Almeida",
+    "pai"
+   ],
+   "Campos": [
+    "Campos",
+    "vila de Campos"
+   ],
+   "Rio de Janeiro": [
+    "Rio de Janeiro",
+    "corte"
+   ],
+   "fazenda de Leôncio": [
+    "fazenda",
+    "fazenda de Campos",
+    "fazenda de Leôncio"
+   ]
+  },
+  "nos_que_juntam_duas": {},
+  "relacoes_encontradas": 25,
+  "relacoes_do_gabarito": 44,
+  "relacoes_ausentes": [
+   "O comendador é proprietário da fazenda",
+   "A fazenda é de Leôncio",
+   "A fazenda fica no município de Campos",
+   "Campos fica à margem do Paraíba",
+   "Álvaro vai a Campos executar os bens de Leôncio",
+   "Álvaro vive no Recife",
+   "Geraldo é advogado no Recife",
+   "Martinho lê o anúncio em voz alta",
+   "O anúncio descreve Isaura como escrava fugida",
+   "Belchior é jardineiro da fazenda",
+   "Jorge é um parasita que acompanha Leôncio",
+   "Isaura se refugia no Recife",
+   "Miguel se estabelece no Recife",
+   "Leôncio aparece no Recife para buscar Isaura",
+   "Isaura mora numa chácara no bairro de Santo Antônio",
+   "Miguel mora na mesma chácara",
+   "Leôncio vai à corte para organizar a captura",
+   "Malvina é afeita à vida da corte",
+   "Henrique chega de Campos com Leôncio"
+  ],
+  "perguntas_cobertas": 22,
+  "perguntas_do_gabarito": 30,
+  "perguntas_nao_cobertas": [
+   "Onde fica a fazenda de Leôncio?",
+   "Para que cidade Isaura e Miguel fogem?",
+   "Em que bairro do Recife Isaura mora?",
+   "Que documento Martinho lê no baile para denunciar Isaura?",
+   "Que quantia o comendador exigiu de Miguel para alforriar Isaura?",
+   "Quem é Jorge?",
+   "De quem Leôncio espera socorro para a sua fortuna arruinada?",
+   "Em que reinado se passa a história?"
+  ],
+  "nos_de_ruido": [
+   [
+    "escrava",
+    31
+   ],
+   [
+    "feitor",
+    10
+   ],
+   [
+    "filha",
+    10
+   ]
+  ]
+ },
+ "escrava_isaura": {
+  "entidades_no_grafo": 83,
+  "relacoes_no_grafo": 166,
+  "entidades_encontradas": 21,
+  "entidades_do_gabarito": 22,
+  "entidades_ausentes": [
+   "anúncio"
+  ],
+  "entidades_partidas": {
+   "Campos": [
+    "Campos",
+    "vila de Campos"
+   ],
+   "fazenda de Leôncio": [
+    "fazenda de Campos",
+    "fazenda de Leôncio"
+   ]
+  },
+  "nos_que_juntam_duas": {},
+  "relacoes_encontradas": 23,
+  "relacoes_do_gabarito": 44,
+  "relacoes_ausentes": [
+   "O comendador prometeu a Miguel alforriar Isaura por dez contos de réis",
+   "O comendador é proprietário da fazenda",
+   "A fazenda é de Leôncio",
+   "A fazenda fica no município de Campos",
+   "Campos fica à margem do Paraíba",
+   "Álvaro vai a Campos executar os bens de Leôncio",
+   "Álvaro vive no Recife",
+   "Geraldo é advogado no Recife",
+   "Martinho denuncia Isaura no baile",
+   "Martinho lê o anúncio em voz alta",
+   "O anúncio descreve Isaura como escrava fugida",
+   "Belchior é jardineiro da fazenda",
+   "Jorge é um parasita que acompanha Leôncio",
+   "Isaura se refugia no Recife",
+   "Miguel se estabelece no Recife",
+   "Leôncio aparece no Recife para buscar Isaura",
+   "Isaura mora numa chácara no bairro de Santo Antônio",
+   "Miguel mora na mesma chácara",
+   "Leôncio vai à corte para organizar a captura",
+   "Malvina é afeita à vida da corte",
+   "Henrique chega de Campos com Leôncio"
+  ],
+  "perguntas_cobertas": 21,
+  "perguntas_do_gabarito": 30,
+  "perguntas_nao_cobertas": [
+   "Onde fica a fazenda de Leôncio?",
+   "Para que cidade Isaura e Miguel fogem?",
+   "Em que bairro do Recife Isaura mora?",
+   "Que documento Martinho lê no baile para denunciar Isaura?",
+   "Que quantia o comendador exigiu de Miguel para alforriar Isaura?",
+   "Quem é Jorge?",
+   "De quem Leôncio espera socorro para a sua fortuna arruinada?",
+   "Em que reinado se passa a história?",
+   "Que instrumento Isaura toca?"
+  ],
+  "nos_de_ruido": []
+ }
+}

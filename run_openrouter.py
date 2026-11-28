@@ -65,6 +65,8 @@ def main() -> None:
     ap.add_argument("--titulo", default="Grafo de conhecimento")
     ap.add_argument("--foco", default=None)
     ap.add_argument("--sem-juiz", action="store_true", help="não consolida nomes diferentes da mesma entidade")
+    ap.add_argument("--registro", action="store_true",
+                    help="usa kg_registry: coleta de menções, registro global de entidades e extração")
     args = ap.parse_args()
     key = os.environ.get("OPENROUTER_API_KEY")
     if not key:
@@ -73,10 +75,14 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     llm = cached(openai_compatible_llm(BASE_URL, key, MODEL), out / "cache_llm.json")
     t0 = time.time()
+    workers = int(os.environ.get("OPENROUTER_WORKERS", "8"))
     try:
-        kb = build_knowledge_base(args.caminhos, llm=llm, lang="pt",
-                                  llm_workers=int(os.environ.get("OPENROUTER_WORKERS", "8")),
-                                  judge=None if args.sem_juiz else llm_judge(llm))
+        if args.registro:                                        # menções, registro global e extração
+            from kg_registry import build_with_registry
+            kb = build_with_registry(args.caminhos, llm, workers=workers, registry_path=out / "registro.json")
+        else:
+            kb = build_knowledge_base(args.caminhos, llm=llm, lang="pt", llm_workers=workers,
+                                      judge=None if args.sem_juiz else llm_judge(llm))
     finally:
         llm.save()
     kb.report["segundos"] = round(time.time() - t0, 1)
@@ -99,6 +105,9 @@ def main() -> None:
         print("falha_ao_induzir_schema   ", r["falha_ao_induzir_schema"])
     for e in r.get("erros_de_llm", [])[:5]:
         print("erro:", e)
+    for k in ("chamadas_ao_llm_por_passo", "registro", "como_as_relacoes_foram_resolvidas"):
+        if k in r:
+            print(f"{k:26s} {json.dumps(r[k], ensure_ascii=False)[:900]}")
     c = r.get("consolidacao") or {}
     if c:
         print("consolidação: fusões", len(c["fusoes"]), "| recusados", len(c["recusados"]),
