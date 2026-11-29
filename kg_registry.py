@@ -28,6 +28,7 @@ import hashlib
 import inspect
 import math
 import re
+import threading
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
@@ -222,6 +223,39 @@ def _has(form: str, flat_text: str) -> bool:
     return len(f) >= 3 and re.search(r"(?<!\w)" + re.escape(f) + r"(?!\w)", flat_text) is not None
 
 
+# Etapas da compilação e o peso de cada uma no percentual de progresso (soma 100). Os pesos seguem a
+# proporção de chamadas ao LLM que cada etapa costuma fazer; não medem tempo exato.
+STAGES = [("leitura", "Lendo os documentos", 5), ("roteador", "Escolhendo o perfil de cada documento", 2),
+          ("mencoes", "Coletando as entidades citadas", 33), ("juiz_do_registro", "Juntando nomes da mesma entidade", 5),
+          ("portao_do_registro", "Separando entidades de palavras comuns", 4), ("resumos", "Resumindo as entidades", 4),
+          ("extracao", "Extraindo relações e fatos", 33), ("predicados", "Padronizando os predicados", 2),
+          ("laco_de_cobertura", "Procurando ligações que faltaram", 5), ("consolidacao", "Consolidando e gravando o grafo", 7)]
+
+
+def progress_reporter(callback: Callable[[dict], None] | None) -> Callable[[str, int, int], None]:
+    """Transforma (etapa, feitas, total) em um percentual que só cresce e entrega ao `callback`."""
+    start, at = {}, 0
+    for key, _, weight in STAGES:
+        start[key], at = at, at + weight
+    labels, weights = {k: label for k, label, _ in STAGES}, {k: w for k, _, w in STAGES}
+    best = [0.0]
+    lock = threading.Lock()
+
+    def report(stage: str, done: int, total: int) -> None:
+        if callback is None or stage not in start:
+            return
+        with lock:
+            # etapa sem nada a fazer só marca o começo dela: o percentual não anda para trás nem salta
+            fraction = done / total if total else 0.0
+            best[0] = max(best[0], start[stage] + weights[stage] * fraction)
+            event = {"etapa": stage, "descricao": labels[stage], "feito": done, "total": total, "pct": round(best[0], 1)}
+        try:
+            callback(event)
+        except Exception:                                        # quem mostra o progresso não derruba a compilação
+            pass
+    return report
+
+
 class _Asker:
     """Chamadas ao LLM em paralelo, com as mesmas tentativas e contagem de falhas do LLMExtractor.
     Conta as chamadas por passo; a coleta de menções pode usar um modelo próprio, mais barato."""
@@ -233,13 +267,26 @@ class _Asker:
         self.failures = 0
         self.calls = 0
         self.steps: Counter = Counter()
+        self.on_step: Callable[[str, int, int], None] | None = None    # (passo, feitas, total) a cada resposta
 
     def many(self, prompts: list[str], step: str = "outros") -> list[dict | None]:
+        if self.on_step:
+            self.on_step(step, 0, len(prompts))                  # passo sem chamadas conta como feito
         if not prompts:
             return []
         ex = self.ex_mentions if step == "mencoes" else self.ex
+        done, lock = [0], threading.Lock()
+
+        def one(prompt: str) -> tuple:
+            answer = ex._ask(prompt)
+            with lock:
+                done[0] += 1
+                if self.on_step:
+                    self.on_step(step, done[0], len(prompts))
+            return answer
+
         with ThreadPoolExecutor(max_workers=self.workers) as pool:
-            answers = list(pool.map(ex._ask, prompts))
+            answers = list(pool.map(one, prompts))
         self.calls += len(prompts)
         self.steps[step] += len(prompts)
         self.failures += sum(a[0] is None for a in answers)
@@ -791,7 +838,8 @@ def build_with_registry(paths: Iterable[str | Path], llm: Callable[[str], str], 
                         llm_mentions: Callable[[str], str] | None = None, reuse: bool = True,
                         remove: Iterable[str] = (), normalize: bool = True,
                         judge: Callable[[dict, dict], bool] | None = None,
-                        coverage_budget: float = 0.2, gates: dict | None = None) -> KnowledgeBase:
+                        coverage_budget: float = 0.2, gates: dict | None = None,
+                        progress: Callable[[dict], None] | None = None) -> KnowledgeBase:
     """Compila os arquivos em uma KnowledgeBase usando coleta de menções, registro e extração.
 
     registry_path: arquivo de estado (ver kg_estado). Com ele, documento que não mudou não volta ao
@@ -809,7 +857,11 @@ def build_with_registry(paths: Iterable[str | Path], llm: Callable[[str], str], 
                    dirigida a ela, nos trechos em que foi citada. O valor é o teto de chamadas a
                    mais por documento, como fração das chamadas dele (0 desliga).
     gates        : limites dos portões de qualidade por documento (padrão: GATES).
+    progress     : função chamada a cada avanço com {"etapa", "descricao", "feito", "total", "pct"}.
+                   O percentual é uma estimativa pelas etapas (STAGES), não uma previsão de tempo.
     """
+    report = progress_reporter(progress)
+    report("leitura", 0, 1)
     state = load_state(registry_path)
     if not reuse:
         state = {**empty_state(), "correcoes": state["correcoes"]}
@@ -822,7 +874,9 @@ def build_with_registry(paths: Iterable[str | Path], llm: Callable[[str], str], 
     if not chunks and not tables:
         raise ValueError("Nenhum trecho de texto ou tabela extraído dos caminhos informados."
                          + (f" Falhas: {ingest['falharam']}" if ingest["falharam"] else ""))
+    report("leitura", 1, 1)
     ask = _Asker(llm, workers, llm_mentions)
+    ask.on_step = report
     rejected: Counter = Counter()
     log: dict = {}
     reused: Counter = Counter()
@@ -1177,10 +1231,12 @@ def build_with_registry(paths: Iterable[str | Path], llm: Callable[[str], str], 
                               "falhas": [f for s in stats for f in s.get("falhas", [])],
                               "ignoradas_por_tamanho": sum(s.get("ignoradas_por_tamanho", 0) for s in stats)}
     state["entradas"] = [asdict(e) for e in registry.values()]
+    report("consolidacao", 0, 1)
     if judge is not None:                                        # nomes sem palavra em comum ("nível Gold")
         from kg_consolidate import consolidate_entities
         kb = consolidate_entities(kb, judge=_stable_judge(judge, state["decisoes"]["consolidacao"]),
                                   never=state["correcoes"]["separar"])
     if registry_path:
         save_state(state, registry_path)
+    report("consolidacao", 1, 2)                                 # falta gravar os formatos de saída
     return kb

@@ -51,6 +51,9 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .stat{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 .stat b{display:block;font-size:20px}.stat span{font-size:12px;color:var(--muted)}
+.bar{height:10px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.bar>div{height:100%;background:var(--accent);border-radius:99px;transition:width .6s ease}
+@media (prefers-reduced-motion:reduce){.bar>div{transition:none}}
 .alert{border-left:4px solid var(--bad);background:var(--soft);padding:10px 12px;border-radius:6px;margin:10px 0}
 .alert.warn{border-color:var(--warn)}.alert.ok{border-color:var(--ok)}
 iframe{width:100%;height:72vh;border:1px solid var(--line);border-radius:10px;background:#fff}
@@ -97,7 +100,7 @@ async function loadSpaces() {
   $("#env").innerHTML = `Modelo: <span class="mono">${esc(data.modelo)}</span><br>` +
     (data.llm_configurado ? "Chave do modelo configurada." : "<b>Sem chave do modelo:</b> defina OPENROUTER_API_KEY e reinicie.");
   $("#spaces").innerHTML = state.spaces.map(s => `<button class="space" data-id="${esc(s.id)}" aria-current="${s.id === state.current}">
-      <b>${esc(s.nome)}</b><span>${s.documentos} documento(s) · ${esc(statusName[s.status] || s.status)}</span></button>`).join("")
+      <b>${esc(s.nome)}</b><span>${s.documentos} documento(s) · ${esc(statusName[s.status] || s.status)}${s.pct != null ? " " + Math.round(s.pct) + "%" : ""}</span></button>`).join("")
     || `<div class="small muted">Nenhum space ainda.</div>`;
 }
 $("#spaces").addEventListener("click", e => { const b = e.target.closest(".space"); if (b) openSpace(b.dataset.id); });
@@ -137,10 +140,26 @@ async function openSpace(id, keepTab) {
   state.current = id; if (!keepTab) state.tab = "fontes";
   await refresh(); loadSpaces();
   clearInterval(state.timer);
-  state.timer = setInterval(async () => { if (state.detail && state.detail.status === "compilando") { await refresh(); loadSpaces(); } }, 2500);
+  state.timer = setInterval(async () => {
+    if (!state.detail || state.detail.status !== "compilando") return;
+    const fresh = await api("GET", "/spaces/" + state.current);
+    if (fresh.status === "compilando" && $("#progress")) { state.detail = fresh; $("#progress").outerHTML = progressBox(fresh); }
+    else { state.detail = fresh; render(); }
+    loadSpaces();
+  }, 1500);
 }
 async function refresh() { state.detail = await api("GET", "/spaces/" + state.current); render(); }
 
+function progressBox(d) {
+  const p = d.progresso || {pct: 0, descricao: "Preparando", documentos: []};
+  const pct = Math.round(p.pct || 0), docs = p.documentos || [];
+  const count = p.total ? ` (${p.feito} de ${p.total})` : "";
+  return `<div class="alert warn" id="progress"><b>Transformando ${docs.length === 1 ? esc(docs[0]) : docs.length ? docs.length + " documentos" : "os documentos"} em base de conhecimento: ${pct}%</b>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Progresso da compilação"><div style="width:${pct}%"></div></div>
+    <div class="small">${esc(p.descricao)}${count} · iniciado em ${when(d.iniciado_em)}</div>
+    ${docs.length > 1 ? `<div class="small muted">${docs.map(esc).join(", ")}</div>` : ""}
+    <div class="small muted">O percentual é uma estimativa pelas etapas da compilação, não uma previsão de tempo.</div></div>`;
+}
 function render(flash) {
   const d = state.detail, u = d.ultimo || {};
   const tabs = [["fontes", "Fontes"], ["grafo", "Grafo"], ["gateway", "Gateway"], ["governanca", "Governança"]];
@@ -150,7 +169,7 @@ function render(flash) {
     <div class="row"><span class="badge">seu papel: ${esc(d.papel)}</span>${can("dono") ? `<button class="btn danger" id="del-space">Excluir space</button>` : ""}</div></div>
   ${d.status === "erro" ? `<div class="alert"><b>A última compilação falhou.</b> ${esc(d.mensagem)}${u.quando ? " A base anterior continua disponível." : ""}</div>` : ""}
   ${d.status === "pronto" && d.mensagem ? `<div class="alert warn">${esc(d.mensagem)}</div>` : ""}
-  ${d.status === "compilando" ? `<div class="alert warn">Compilando desde ${when(d.iniciado_em)}. A página se atualiza sozinha.</div>` : ""}
+  ${d.status === "compilando" ? progressBox(d) : ""}
   ${flash ? `<div class="alert ${flash.ok ? "ok" : ""}">${esc(flash.text)}</div>` : ""}
   <div class="tabs" role="tablist">${tabs.map(([k, t]) => `<button class="tab" role="tab" data-tab="${k}" aria-selected="${state.tab === k}">${t}</button>`).join("")}</div>
   <div id="pane"></div>`;
@@ -310,10 +329,11 @@ function renderMe() {
   $("#new-space").hidden = !u; $("#spaces").hidden = !u; $("#env").hidden = !u;
   $("#me").innerHTML = u ? `<b>${esc(u.nome)}</b><div class="muted mono">${esc(u.usuario)}${u.admin ? " · administrador" : ""}</div>
     <div class="row" style="margin-top:8px">${u.admin ? `<button class="btn" id="go-users">Usuários</button>` : ""}
-      <button class="btn" id="go-pass">Trocar senha</button><button class="btn" id="go-out">Sair</button></div>` : "";
+      <button class="btn" id="go-mcp">Conectar por MCP</button><button class="btn" id="go-pass">Trocar senha</button><button class="btn" id="go-out">Sair</button></div>` : "";
   if (!u) return;
   $("#go-out").addEventListener("click", async () => { await api("POST", "/logout", {}); state.user = null; state.current = null; clearInterval(state.timer); renderLogin(); });
   $("#go-pass").addEventListener("click", () => { clearInterval(state.timer); renderPassword(); });
+  $("#go-mcp").addEventListener("click", () => { clearInterval(state.timer); renderMcp(); });
   if (u.admin) $("#go-users").addEventListener("click", () => { clearInterval(state.timer); renderUsers(); });
 }
 async function enter() { renderMe(); await loadSpaces(); state.spaces.length ? openSpace(state.spaces[0].id) : renderNew(); }
@@ -356,6 +376,54 @@ function renderPassword(flash) {
   $("#form-pass").addEventListener("submit", async e => { e.preventDefault();
     try { await api("POST", "/password", {atual: $("#p-atual").value, nova: $("#p-nova").value}); renderPassword({ok: true, text: "Senha trocada. As outras sessões deste usuário foram encerradas."}); }
     catch (err) { renderPassword({text: err.message}); } });
+}
+async function renderMcp(flash, shown) {
+  state.current = null; loadSpaces();
+  let data = {tokens: [], url: location.origin + "/mcp"};
+  try { data = await api("GET", "/tokens"); } catch (err) { flash = {text: err.message}; }
+  const url = data.url, tk = shown || "SEU_TOKEN";
+  $("#main").innerHTML = `<h1>Conectar por MCP</h1>
+  <p class="muted">Com o MCP, um assistente como o Claude ou o ChatGPT lista os seus spaces, consulta um deles para responder a uma pergunta, cria spaces e acrescenta conhecimento, sempre com as suas permissões.</p>
+  ${flash ? `<div class="alert ${flash.ok ? "ok" : ""}">${esc(flash.text)}</div>` : ""}
+  <div class="card"><h2>Tokens pessoais</h2>
+    <p class="small muted">O token age em seu nome: vê e altera o que você pode ver e alterar. Para dar só consulta a um space, use a chave de acesso do space (aba Gateway) no lugar do token.</p>
+    ${shown ? `<div class="alert ok"><b>Copie o token agora: ele não será mostrado de novo.</b><pre id="the-token">${esc(shown)}</pre><button class="btn" id="copy-token">Copiar</button></div>` : ""}
+    <table><thead><tr><th>Rótulo</th><th>Começa com</th><th>Criado</th><th>Último uso</th><th></th></tr></thead><tbody>
+    ${data.tokens.map(t => `<tr><td>${esc(t.rotulo)}</td><td class="mono">${esc(t.prefixo)}…</td><td>${when(t.criado_em)}</td><td>${when(t.ultimo_uso)}</td>
+      <td><button class="btn danger" data-revoke-token="${esc(t.id)}" data-label="${esc(t.rotulo)}">Revogar</button></td></tr>`).join("") || `<tr><td colspan="5" class="muted">Nenhum token.</td></tr>`}
+    </tbody></table>
+    <form id="form-token" class="row" style="margin-top:12px"><input type="text" id="tk-rotulo" maxlength="60" placeholder="Onde vai ser usado (ex.: Claude no notebook)" style="max-width:360px" aria-label="Rótulo do token">
+      <button class="btn primary" type="submit">Gerar token</button></form></div>
+  <div class="card"><h2>Endereço do servidor MCP</h2><pre>${esc(url)}</pre>
+    <p class="small muted">Transporte HTTP. O token vai no cabeçalho <code>Authorization: Bearer</code>.</p></div>
+  <div class="grid2">
+    <div class="card"><h2>Claude Code</h2><pre>claude mcp add --transport http lastro ${esc(url)} --header "Authorization: Bearer ${esc(tk)}"</pre>
+      <h2 style="margin-top:14px">Claude Desktop e outros clientes locais</h2>
+      <p class="small muted">Eles iniciam um programa local. Use a ponte <code>lastro_mcp.py</code> na configuração de servidores MCP do cliente:</p>
+      <pre>{"mcpServers": {"lastro": {"command": "python", "args": ["CAMINHO/lastro_mcp.py"],
+  "env": {"LASTRO_MCP_TOKEN": "${esc(tk)}", "LASTRO_URL": "${esc(location.origin)}"}}}}</pre></div>
+    <div class="card"><h2>ChatGPT e Claude na web</h2>
+      <p class="small">Esses serviços chamam o servidor pela internet. Este endereço só existe no seu computador, então é preciso publicar o gateway em um endereço HTTPS antes (um proxy ou túnel na frente dele).</p>
+      <p class="small">Quando o conector não deixa informar um cabeçalho, o token pode ir no fim do endereço:</p>
+      <pre>https://SEU_DOMINIO/mcp/${esc(tk)}</pre>
+      <p class="small muted">Nesse formato o token fica visível em históricos e registros de acesso. Prefira a chave de um space, que só consulta, e revogue-a se o endereço vazar.</p></div>
+  </div>
+  <div class="card"><h2>O que o assistente consegue fazer</h2>
+    <table><thead><tr><th>Ferramenta</th><th>O que faz</th><th>Papel mínimo</th></tr></thead><tbody>
+      <tr><td class="mono">listar_spaces</td><td>Lista os spaces a que você tem acesso</td><td>—</td></tr>
+      <tr><td class="mono">consultar_space</td><td>Busca o que responde a uma pergunta, com o documento e o trecho de origem</td><td>leitor</td></tr>
+      <tr><td class="mono">ver_entidade</td><td>Mostra uma entidade com atributos, relações e fontes</td><td>leitor</td></tr>
+      <tr><td class="mono">status_do_space</td><td>Documentos e situação da base</td><td>leitor</td></tr>
+      <tr><td class="mono">criar_space</td><td>Cria um space novo; você vira dono</td><td>—</td></tr>
+      <tr><td class="mono">adicionar_conhecimento</td><td>Grava um documento de texto no space e atualiza a base</td><td>editor</td></tr>
+      <tr><td class="mono">atualizar_base</td><td>Compila de novo o que mudou</td><td>editor</td></tr></tbody></table>
+    <p class="small muted">A resposta é escrita pelo próprio assistente, a partir do que <code>consultar_space</code> devolve. Arquivos (PDF, DOCX, planilhas) entram pela página; pelo MCP entra texto.</p></div>`;
+  $("#form-token").addEventListener("submit", async e => { e.preventDefault();
+    try { const r = await api("POST", "/tokens", {rotulo: $("#tk-rotulo").value}); renderMcp(null, r.token); } catch (err) { renderMcp({text: err.message}); } });
+  if (shown) $("#copy-token").addEventListener("click", async () => { await navigator.clipboard.writeText(shown); $("#copy-token").textContent = "Copiado"; });
+  document.querySelectorAll("[data-revoke-token]").forEach(b => b.addEventListener("click", async () => {
+    if (!confirm(`Revogar o token "${b.dataset.label}"? O assistente que o usa perde o acesso na hora.`)) return;
+    try { await api("DELETE", "/tokens/" + b.dataset.revokeToken); renderMcp({ok: true, text: "Token revogado."}); } catch (err) { renderMcp({text: err.message}); } }));
 }
 async function renderUsers(flash) {
   state.current = null; loadSpaces();

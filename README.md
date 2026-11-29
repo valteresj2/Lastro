@@ -135,6 +135,10 @@ plataformas consultarem cada base. Só usa a biblioteca padrão.
 - **Fontes:** arquivos (arrastar ou escolher) e texto colado. Ao criar o space já com documentos, a
   base é compilada e o grafo é gerado. "Atualizar a base" processa só o que é novo ou mudou; remover
   um documento o tira do grafo na atualização seguinte.
+- **Progresso:** enquanto a base é compilada, o space mostra o percentual, a etapa em curso ("Coletando
+  as entidades citadas (120 de 319)") e os documentos que estão sendo transformados. O percentual é
+  uma estimativa pelas etapas da compilação, com pesos fixos; não é uma previsão de tempo. Em Python,
+  `compilar(..., progresso=funcao)` entrega os mesmos avanços.
 - **Grafo:** a página interativa do space, com o trecho que sustenta cada relação.
 - **Gateway:** o endereço do space e as chaves. A chave aparece uma vez e só o hash fica em disco;
   cada chave tem rótulo, contagem de uso e pode ser revogada.
@@ -167,6 +171,51 @@ gerencia usuários. Quem não é membro de um space não o vê. A senha fica gra
 sal; a sessão é um cookie `HttpOnly` e `SameSite=Strict` que dura 12 horas; cinco senhas erradas
 travam o usuário por um minuto; trocar a senha encerra as outras sessões; e a trilha de auditoria
 registra o usuário de cada ação.
+
+### Servidor MCP: Claude, ChatGPT e outros assistentes
+
+O gateway é também um servidor [MCP](https://modelcontextprotocol.io) em `/mcp` (transporte HTTP).
+Com ele, um assistente lista os spaces, consulta um deles para responder a uma pergunta, cria spaces
+e acrescenta conhecimento.
+
+| Ferramenta | O que faz | Papel mínimo |
+|---|---|---|
+| `listar_spaces` | Lista os spaces a que o usuário tem acesso | — |
+| `consultar_space` | Busca o que responde a uma pergunta, com o documento e o trecho de origem | leitor |
+| `ver_entidade` | Mostra uma entidade com atributos, relações e fontes | leitor |
+| `status_do_space` | Documentos e situação da base | leitor |
+| `criar_space` | Cria um space novo; quem cria vira dono | — |
+| `adicionar_conhecimento` | Grava um documento de texto no space e atualiza a base | editor |
+| `atualizar_base` | Compila de novo o que mudou | editor |
+
+A resposta é escrita pelo próprio assistente, a partir do que `consultar_space` devolve; o gateway não
+chama um modelo para responder. Dois tipos de credencial:
+
+- **Token pessoal** (`lastro_pat_...`, gerado em "Conectar por MCP" na página): age com os papéis do
+  usuário em cada space.
+- **Chave de acesso de um space** (aba Gateway): só as ferramentas de consulta, só naquele space.
+
+Claude Code:
+
+    claude mcp add --transport http lastro http://127.0.0.1:8765/mcp --header "Authorization: Bearer SEU_TOKEN"
+
+Claude Desktop e outros clientes que iniciam um programa local usam a ponte `lastro_mcp.py`, que
+repassa as mensagens ao gateway (ele precisa estar no ar):
+
+    {"mcpServers": {"lastro": {"command": "python", "args": ["C:/caminho/Lastro/lastro_mcp.py"],
+      "env": {"LASTRO_MCP_TOKEN": "SEU_TOKEN", "LASTRO_URL": "http://127.0.0.1:8765"}}}}
+
+ChatGPT e Claude na web chamam o servidor pela internet: é preciso publicar o gateway em um endereço
+HTTPS (proxy ou túnel). Quando o conector não deixa informar um cabeçalho, o token pode ir no fim do
+endereço, `https://seu-dominio/mcp/SEU_TOKEN`; nesse formato ele aparece em históricos e registros de
+acesso, então prefira a chave de um space, que só consulta.
+
+O que não foi verificado: o servidor foi testado com chamadas JSON-RPC diretas e com a ponte stdio,
+não com os aplicativos do Claude e do ChatGPT. Ele não implementa OAuth, que alguns conectores
+exigem, nem o fluxo SSE do transporte; e, pelo MCP, só entra texto (arquivos entram pela página).
+O que um assistente grava com `adicionar_conhecimento` vai para a base como qualquer documento: dê
+token de editor só a quem pode alterar o space, e confira a trilha de auditoria, que marca o canal
+`mcp`.
 
 Limites desta versão:
 
@@ -394,7 +443,8 @@ está implementada e testada com LLM simulado, mas ainda não foi medida com um 
 | `kg_compiler.py` | Parsers, extração trecho a trecho, validação, resolução de entidades e adaptadores de saída |
 | `kg_registry.py` | Extração com registro de entidades (menções, registro, extração com a fatia do registro) |
 | `lastro.py` | A entrada única: `compilar`, `corrigir` e `exportar` |
-| `lastro_gateway.py`, `gateway_ui.html`, `test_gateway.py` | Gateway: página de governança dos spaces, API de consulta com chave e os testes dela |
+| `lastro_gateway.py`, `gateway_ui.html`, `test_gateway.py` | Gateway: página de governança dos spaces, API de consulta com chave, servidor MCP e os testes |
+| `lastro_mcp.py` | Ponte stdio para clientes MCP que iniciam um programa local |
 | `kg_estado.py` | O estado da base entre execuções: decisões, correções manuais e o que cada documento rendeu |
 | `kg_perfis.py`, `perfis/` | Perfis de extração por tipo de documento e o roteador que escolhe um para cada arquivo |
 | `corpus_fase2/` | Manual técnico e contrato sintéticos usados para medir os perfis |

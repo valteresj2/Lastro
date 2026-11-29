@@ -9,6 +9,10 @@ do que foi feito e as chaves de acesso. A página (/) cria spaces, recebe arquiv
 compila, mostra o grafo e emite chaves. A API (/v1/spaces/<id>/...) entrega o conhecimento do space a
 outra plataforma, com a chave no cabeçalho `Authorization: Bearer <chave>`.
 
+Servidor MCP em /mcp (transporte HTTP, JSON-RPC): assistentes como Claude e ChatGPT listam, consultam
+e criam spaces e acrescentam conhecimento, com um token pessoal (os papéis do usuário) ou com a chave
+de um space (só consulta). Para clientes que só falam stdio, use lastro_mcp.py.
+
 Só biblioteca padrão. A página pede login: o primeiro acesso cria o administrador, que cria os outros
 usuários; cada space tem donos, editores e leitores. O servidor escuta em 127.0.0.1 e fala HTTP puro:
 para expor na rede, ponha um proxy com HTTPS na frente (ele deve mandar X-Forwarded-Proto: https).
@@ -48,6 +52,7 @@ _STOP = {"de", "da", "do", "das", "dos", "que", "com", "para", "por", "uma", "um
 _locks: dict[str, threading.Lock] = {}
 _io = threading.RLock()                                         # ler-alterar-gravar o space.json, um por vez
 _kb_cache: dict[str, tuple[float, dict]] = {}
+_progress: dict[str, dict] = {}                                  # space -> avanço da compilação em curso
 
 
 def make_llm():
@@ -274,6 +279,8 @@ def write_space(space: dict) -> None:
 def audit(sid: str, action: str, **details) -> None:
     """Trilha de auditoria: uma linha por ação, só acrescentada."""
     details.setdefault("usuario", getattr(_ctx, "user", None) or "sistema")
+    if getattr(_ctx, "via", None):
+        details.setdefault("canal", _ctx.via)
     with (ROOT / sid / "auditoria.jsonl").open("a", encoding="utf-8") as f:
         f.write(json.dumps({"quando": _now(), "acao": action, **details}, ensure_ascii=False) + "\n")
 
@@ -312,7 +319,8 @@ def list_spaces(user: dict | None = None) -> list[dict]:
         if role is None:
             continue
         out.append({k: s.get(k) for k in ("id", "nome", "descricao", "status", "criado_em", "ultimo")}
-                   | {"documentos": sum(1 for f in (p.parent / "docs").iterdir() if f.is_file()), "papel": role})
+                   | {"documentos": sum(1 for f in (p.parent / "docs").iterdir() if f.is_file()), "papel": role,
+                      "pct": (_progress.get(s["id"]) or {}).get("pct") if s.get("status") == "compilando" else None})
     return out
 
 
@@ -385,6 +393,8 @@ def start_compile(sid: str, redo: bool = False, wait: bool = False) -> None:
         raise
 
     who = getattr(_ctx, "user", None)
+    _progress[sid] = {"pct": 0.0, "etapa": "leitura", "descricao": "Preparando", "feito": 0, "total": 0,
+                      "documentos": [], "iniciado_em": _now()}
 
     def run() -> None:
         _ctx.user = who                                          # a auditoria da compilação leva quem a pediu
@@ -393,8 +403,17 @@ def start_compile(sid: str, redo: bool = False, wait: bool = False) -> None:
         try:
             present = {f.name for f in (root / "docs").iterdir() if f.is_file()}
             gone = [n for n in load_state(root / "base" / STATE_FILE)["documentos"] if n not in present]
+            state = load_state(root / "base" / STATE_FILE)["documentos"]
+            pending = sorted(n for n in present if hashlib.sha256((root / "docs" / n).read_bytes()).hexdigest()
+                             != (state.get(n) or {}).get("sha256"))
+            _progress[sid].update(documentos=pending if not redo else sorted(present))
+
+            def on_progress(event: dict) -> None:
+                _progress[sid].update(event, atualizado_em=_now())
+
             kb = compilar([root / "docs"], llm=make_llm(), saida=root / "base", perfil=space.get("perfil", "auto"),
-                          remover=gone, refazer=redo, workers=int(os.environ.get("OPENROUTER_WORKERS", "8")))
+                          remover=gone, refazer=redo, workers=int(os.environ.get("OPENROUTER_WORKERS", "8")),
+                          progresso=on_progress)
             kb.report["segundos"], kb.report["modelo"] = round(time.time() - t0, 1), MODEL
             exportar(kb, root / "base", titulo=space["nome"],
                      subtitulo=f"{len(kb.entities)} entidades e {len(kb.relations)} relações. Toque em um nó para "
@@ -411,6 +430,7 @@ def start_compile(sid: str, redo: bool = False, wait: bool = False) -> None:
                                   "portao": r.get("registro", {}).get("fusoes_pelo_portao", []),
                                   "consolidacao": [f["par"] for f in (r.get("consolidacao") or {}).get("fusoes", [])]},
                        "correcoes_aplicadas": r.get("registro", {}).get("correcoes_aplicadas", [])}
+            _progress[sid].update(pct=100.0, descricao="Concluído")
             failed = summary["falhas_de_llm"]
             changes = {"status": "pronto", "ultimo": summary,
                        "mensagem": f"{failed} chamada(s) ao modelo falharam: a base está incompleta. Atualize a base "
@@ -421,6 +441,7 @@ def start_compile(sid: str, redo: bool = False, wait: bool = False) -> None:
             changes = {"status": "erro", "mensagem": f"{type(exc).__name__}: {exc}"[:600]}
             audit(sid, "compilacao_falhou", erro=changes["mensagem"])
         finally:
+            _progress.pop(sid, None)
             with _io:                                            # chaves criadas durante a compilação ficam
                 fresh = read_space(sid)
                 fresh.update(changes)
@@ -552,6 +573,7 @@ def details(sid: str, base_url: str, user: dict | None = None) -> dict:
     users = load_users()
     return {**{k: v for k, v in space.items() if k not in ("chaves", "membros")},
             "papel": role,
+            "progresso": _progress.get(sid) if space.get("status") == "compilando" else None,
             # chaves e membros são assunto do dono
             "chaves": [{k: v for k, v in key.items() if k != "hash"} for key in space["chaves"]] if role == "dono" else [],
             "membros": [{"usuario": u, "nome": users.get(u, {}).get("nome", u), "papel": r}
@@ -561,6 +583,274 @@ def details(sid: str, base_url: str, user: dict | None = None) -> dict:
             "tem_grafo": (ROOT / sid / "base" / "grafo.html").exists(),
             "gateway": {"url": f"{base_url}/v1/spaces/{sid}",
                         "rotas": ["GET /search?q=...&limit=8", "GET /entities/<nome>", "GET /graph", "GET /lightrag"]}}
+
+
+# --------------------------------------------------------------------------- #
+# Tokens pessoais: deixam um assistente (Claude, ChatGPT...) agir pelo MCP com os papéis do usuário
+# --------------------------------------------------------------------------- #
+def new_token(username: str, label: str = "") -> dict:
+    token = "lastro_pat_" + secrets.token_urlsafe(32)
+    meta = {"id": secrets.token_hex(4), "rotulo": " ".join(str(label or "").split())[:60] or "sem rótulo",
+            "prefixo": token[:17], "hash": hashlib.sha256(token.encode()).hexdigest(), "criado_em": _now(),
+            "ultimo_uso": None}
+    with _io:
+        users = load_users()
+        if username not in users:
+            raise Refused(404, "Usuário não encontrado.")
+        users[username].setdefault("tokens", []).append(meta)
+        save_users(users)
+    return {**{k: v for k, v in meta.items() if k != "hash"}, "token": token}
+
+
+def list_tokens(username: str) -> list[dict]:
+    return [{k: v for k, v in t.items() if k != "hash"} for t in load_users().get(username, {}).get("tokens", [])]
+
+
+def revoke_token(username: str, token_id: str) -> None:
+    with _io:
+        users = load_users()
+        tokens = users.get(username, {}).get("tokens", [])
+        kept = [t for t in tokens if t["id"] != token_id]
+        if len(kept) == len(tokens):
+            raise Refused(404, "Token não encontrado.")
+        users[username]["tokens"] = kept
+        save_users(users)
+
+
+def mcp_principal(token: str | None) -> dict:
+    """Quem está falando pelo MCP: um usuário (token pessoal) ou um space (chave de acesso, só leitura)."""
+    token = (token or "").strip()
+    digest = hashlib.sha256(token.encode()).hexdigest()
+    if token.startswith("lastro_pat_"):
+        with _io:
+            users = load_users()
+            for name, u in users.items():
+                for t in u.get("tokens", []):
+                    if hmac.compare_digest(t["hash"], digest):
+                        t["ultimo_uso"] = _now()
+                        save_users(users)
+                        return {"tipo": "usuario", "usuario": public_user(name, u)}
+    elif token:
+        for p in ROOT.glob("*/space.json"):
+            s = json.loads(p.read_text(encoding="utf-8"))
+            if any(hmac.compare_digest(k["hash"], digest) for k in s.get("chaves", [])):
+                return {"tipo": "chave", "space": s["id"], "chave": check_key(s["id"], "Bearer " + token)}
+    raise Refused(401, "Token ausente ou inválido. Use um token pessoal ou a chave de acesso de um space.")
+
+
+# --------------------------------------------------------------------------- #
+# Servidor MCP (Model Context Protocol), transporte HTTP: POST /mcp com JSON-RPC 2.0
+# --------------------------------------------------------------------------- #
+MCP_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
+_SPACE = {"type": "string", "description": "Nome ou id do space, como aparece em listar_spaces."}
+MCP_TOOLS = [
+    {"name": "listar_spaces", "write": False,
+     "description": "Lista as bases de conhecimento (spaces) a que você tem acesso, com a situação de cada uma. "
+                    "Use antes de consultar, quando não souber o nome exato do space.",
+     "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "consultar_space", "write": False,
+     "description": "Busca no space o que responde a uma pergunta: entidades, relações e trechos dos documentos, "
+                    "cada item com o documento e o trecho de origem. Responda ao usuário usando só o que vier "
+                    "daqui e cite as fontes; se não vier nada sobre o assunto, diga que a base não traz a informação.",
+     "inputSchema": {"type": "object", "required": ["space", "pergunta"], "properties": {
+         "space": _SPACE, "pergunta": {"type": "string", "description": "A pergunta do usuário, com os termos do assunto."},
+         "limite": {"type": "integer", "minimum": 1, "maximum": 20, "description": "Itens por tipo (padrão 8)."}}}},
+    {"name": "ver_entidade", "write": False,
+     "description": "Mostra uma entidade do space pelo nome: descrição, atributos, todas as relações e as fontes.",
+     "inputSchema": {"type": "object", "required": ["space", "nome"], "properties": {
+         "space": _SPACE, "nome": {"type": "string"}}}},
+    {"name": "status_do_space", "write": False,
+     "description": "Situação de um space: documentos, se a base está compilada ou compilando, e o resultado da "
+                    "última compilação. Use depois de adicionar conhecimento, para saber quando a base ficou pronta.",
+     "inputSchema": {"type": "object", "required": ["space"], "properties": {"space": _SPACE}}},
+    {"name": "criar_space", "write": True,
+     "description": "Cria um space (base de conhecimento) novo, vazio. Quem cria vira dono dele.",
+     "inputSchema": {"type": "object", "required": ["nome"], "properties": {
+         "nome": {"type": "string", "description": "Nome do space, de 2 a 80 caracteres."},
+         "descricao": {"type": "string"},
+         "perfil": {"type": "string", "enum": ["auto", "negocio", "tecnico", "narrativo", "generico"],
+                    "description": "Perfil de extração (padrão: auto, escolhido por documento)."}}}},
+    {"name": "adicionar_conhecimento", "write": True,
+     "description": "Acrescenta um documento de texto ao space e atualiza a base, que passa a incluir o conteúdo "
+                    "no grafo. A compilação roda em segundo plano: confira com status_do_space. Envie o texto "
+                    "completo e fiel à fonte; não resuma nem reescreva.",
+     "inputSchema": {"type": "object", "required": ["space", "titulo", "texto"], "properties": {
+         "space": _SPACE, "titulo": {"type": "string", "description": "Título curto; vira o nome do documento."},
+         "texto": {"type": "string", "description": "O conteúdo, em texto ou Markdown."},
+         "atualizar": {"type": "boolean", "description": "Compilar logo depois de gravar (padrão: true)."}}}},
+    {"name": "atualizar_base", "write": True,
+     "description": "Compila o space de novo: processa só os documentos novos ou alterados e tira os removidos.",
+     "inputSchema": {"type": "object", "required": ["space"], "properties": {"space": _SPACE}}},
+]
+
+
+def _resolve_space(who: dict, value) -> str:
+    """Id do space pedido. Com chave de acesso, o space é sempre o da chave."""
+    if who["tipo"] == "chave":
+        return who["space"]
+    wanted = _slug(str(value or ""))
+    for s in list_spaces(who["usuario"]):
+        if wanted and wanted in (s["id"], _slug(s["nome"])):
+            return s["id"]
+    raise Refused(404, f"Space '{value}' não encontrado entre os seus. Use listar_spaces para ver os nomes.")
+
+
+def _need(who: dict, sid: str, minimum: str) -> None:
+    if who["tipo"] == "chave":
+        if minimum != "leitor":
+            raise Refused(403, "Chave de acesso de space só consulta. Para criar ou alterar, use um token pessoal.")
+    else:
+        require_role(sid, who["usuario"], minimum)
+
+
+def _where(source: dict) -> str:
+    page = f", p. {source['pagina']}" if source.get("pagina") else ""
+    return f"[{source['documento']}{page}]"
+
+
+def _answer_context(sid: str, question: str, limit: int) -> str:
+    space, found = read_space(sid), search(sid, question, limit)
+    lines = [f"Space: {space['nome']} (última compilação: {space.get('ultimo', {}).get('quando', 'nunca')})",
+             f"Pergunta: {question}", "",
+             "Responda só com o que está abaixo e cite o documento de cada afirmação. Se a resposta não estiver "
+             "aqui, diga que esta base não traz a informação.", ""]
+    if not (found["entidades"] or found["relacoes"] or found["trechos"]):
+        return "\n".join(lines + ["Nada encontrado neste space para os termos da pergunta. Tente outros termos "
+                                  "ou confira o nome da entidade com ver_entidade."])
+    if found["entidades"]:
+        lines.append("ENTIDADES")
+        for e in found["entidades"]:
+            also = f" (também: {', '.join(e['outros_nomes'][:4])})" if e["outros_nomes"] else ""
+            attrs = "; ".join(f"{a.get('name')}: {a.get('value')}" for a in e["atributos"][:6])
+            src = " ".join(dict.fromkeys(_where(s) for s in e["fontes"]))
+            lines.append(f"- {e['nome']}{also} · {e['tipo']}: {e['descricao'][:400]}" + (f" | {attrs}" if attrs else "") + f" {src}")
+        lines.append("")
+    if found["relacoes"]:
+        lines.append("RELAÇÕES (origem —predicado→ destino: trecho que sustenta)")
+        for r in found["relacoes"]:
+            s = r["fontes"][0] if r["fontes"] else {"documento": "?", "trecho": ""}
+            lines.append(f"- {r['origem']} —{r['predicado']}→ {r['destino']}: \"{s.get('trecho', '')[:300]}\" {_where(s)}")
+        lines.append("")
+    if found["trechos"]:
+        lines.append("TRECHOS DOS DOCUMENTOS")
+        for c in found["trechos"]:
+            head = " › ".join([c["documento"]] + c["secao"]) + (f", p. {c['paginas'][0]}" if c["paginas"] else "")
+            lines.append(f"[{head}]\n{c['texto'][:1500]}\n")
+    return "\n".join(lines)
+
+
+def mcp_call(who: dict, name: str, args: dict) -> str:
+    """Executa uma ferramenta e devolve o texto do resultado. Recusa vira Refused."""
+    _ctx.via = "mcp"
+    if name == "listar_spaces":
+        spaces = [read_space(who["space"])] if who["tipo"] == "chave" else list_spaces(who["usuario"])
+        if not spaces:
+            return "Você ainda não tem acesso a nenhum space. Crie um com criar_space."
+        return "\n".join(f"- {s['nome']} (id: {s['id']}) · {s['status']} · "
+                         f"{(s.get('ultimo') or {}).get('entidades', 0)} entidades, "
+                         f"{(s.get('ultimo') or {}).get('relacoes', 0)} relações"
+                         + (f" · seu papel: {s['papel']}" if s.get("papel") else "") for s in spaces)
+    if name == "criar_space":
+        if who["tipo"] == "chave":
+            raise Refused(403, "Chave de acesso de space só consulta. Para criar um space, use um token pessoal.")
+        s = create_space(args.get("nome"), args.get("perfil") or "auto", args.get("descricao") or "",
+                         owner=who["usuario"]["usuario"])
+        return (f"Space criado: {s['nome']} (id: {s['id']}). Está vazio; use adicionar_conhecimento para incluir "
+                "documentos de texto, ou a página do gateway para enviar arquivos.")
+    sid = _resolve_space(who, args.get("space"))
+    if name == "consultar_space":
+        _need(who, sid, "leitor")
+        question = str(args.get("pergunta") or "")
+        text = _answer_context(sid, question, int(args.get("limite") or 8))
+        audit(sid, "consulta", q=question[:200], canal="mcp")
+        return text
+    if name == "ver_entidade":
+        _need(who, sid, "leitor")
+        e = entity(sid, str(args.get("nome") or ""))
+        lines = [f"{e['nome']} · {e['tipo']}" + (f" (também: {', '.join(e['outros_nomes'][:6])})" if e["outros_nomes"] else ""),
+                 e["descricao"], ""]
+        lines += [f"- {a.get('name')}: {a.get('value')} [{a.get('doc')}]" for a in e["atributos"][:20]]
+        lines += ["", "RELAÇÕES"] + [
+            f"- {r['origem']} —{r['predicado']}→ {r['destino']}: \"{(r['fontes'][0].get('trecho', '') if r['fontes'] else '')[:300]}\" "
+            + (_where(r["fontes"][0]) if r["fontes"] else "") for r in e["relacoes"][:60]]
+        return "\n".join(lines)
+    if name == "status_do_space":
+        _need(who, sid, "leitor")
+        s, last = read_space(sid), read_space(sid).get("ultimo") or {}
+        lines = [f"{s['nome']} (id: {sid}) · situação: {s['status']}" + (f" · {s['mensagem']}" if s.get("mensagem") else "")]
+        prog = _progress.get(sid) if s["status"] == "compilando" else None
+        if prog:
+            lines.append(f"Progresso: {prog['pct']:.0f}% · {prog['descricao']}"
+                         + (f" ({prog['feito']} de {prog['total']})" if prog.get("total") else ""))
+        if last:
+            lines.append(f"Última compilação: {last.get('quando')} · {last.get('entidades')} entidades, "
+                         f"{last.get('relacoes')} relações, {last.get('chamadas_ao_llm')} chamadas ao modelo"
+                         + (f" · para revisão: {', '.join(last['documentos_para_revisao'])}" if last.get("documentos_para_revisao") else ""))
+        lines += ["Documentos:"] + [f"- {d['nome']} · {d['situacao']}" for d in documents(sid)]
+        return "\n".join(lines)
+    if name == "adicionar_conhecimento":
+        _need(who, sid, "editor")
+        text = str(args.get("texto") or "").strip()
+        if len(text) < 20:
+            raise Refused(400, "O texto precisa ter ao menos 20 caracteres.")
+        title = _slug(str(args.get("titulo") or "")) or "texto-" + datetime.now().strftime("%Y%m%d-%H%M%S")
+        saved = save_file(sid, title + ".md", text.encode("utf-8"), channel="mcp")
+        note = ""
+        if args.get("atualizar", True):
+            try:
+                start_compile(sid)
+                note = " A base está sendo atualizada em segundo plano; confira com status_do_space."
+            except Refused as exc:
+                note = f" A base não foi atualizada agora: {exc} Use atualizar_base depois."
+        return (f"Documento {'substituído' if saved['substituiu'] else 'gravado'}: {saved['nome']} "
+                f"({saved['bytes']} bytes).{note}")
+    if name == "atualizar_base":
+        _need(who, sid, "editor")
+        start_compile(sid)
+        return "Compilação iniciada em segundo plano. Confira com status_do_space."
+    raise Refused(404, f"Ferramenta desconhecida: {name}")
+
+
+def mcp_handle(message, who: dict):
+    """Uma mensagem JSON-RPC do MCP. Devolve a resposta, ou None para notificações."""
+    if not isinstance(message, dict) or message.get("jsonrpc") != "2.0" or not isinstance(message.get("method"), str):
+        return {"jsonrpc": "2.0", "id": message.get("id") if isinstance(message, dict) else None,
+                "error": {"code": -32600, "message": "Requisição JSON-RPC inválida."}}
+    method, params, mid = message["method"], message.get("params") or {}, message.get("id")
+    if "id" not in message:                                      # notificação (ex.: notifications/initialized)
+        return None
+
+    def ok(result: dict) -> dict:
+        return {"jsonrpc": "2.0", "id": mid, "result": result}
+
+    if method == "initialize":
+        asked = params.get("protocolVersion")
+        return ok({"protocolVersion": asked if asked in MCP_VERSIONS else MCP_VERSIONS[0],
+                   "capabilities": {"tools": {"listChanged": False}},
+                   "serverInfo": {"name": "lastro-gateway", "title": "Lastro Gateway", "version": "0.1.0"},
+                   "instructions": "Bases de conhecimento (spaces) compiladas de documentos, com a fonte de cada "
+                                   "fato. Para responder a uma pergunta, chame consultar_space e cite os documentos "
+                                   "devolvidos. Não responda de memória o que deveria vir do space."})
+    if method == "ping":
+        return ok({})
+    if method == "tools/list":
+        read_only = who["tipo"] == "chave"
+        return ok({"tools": [{"name": t["name"], "description": t["description"], "inputSchema": t["inputSchema"],
+                              "annotations": {"readOnlyHint": not t["write"], "destructiveHint": False,
+                                              "openWorldHint": False}}
+                             for t in MCP_TOOLS if not (read_only and t["write"])]})
+    if method == "tools/call":
+        args = params.get("arguments") or {}
+        try:
+            if not isinstance(args, dict):
+                raise Refused(400, "Os argumentos precisam ser um objeto.")
+            text, failed = mcp_call(who, str(params.get("name")), args), False
+        except Refused as exc:                                   # erro da ferramenta: o modelo lê e se corrige
+            text, failed = str(exc), True
+        except Exception as exc:
+            text, failed = f"Erro interno: {type(exc).__name__}: {exc}"[:300], True
+        return ok({"content": [{"type": "text", "text": text}], "isError": failed})
+    return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": f"Método desconhecido: {method}"}}
 
 
 # --------------------------------------------------------------------------- #
@@ -615,13 +905,35 @@ class Handler(BaseHTTPRequestHandler):
         age = SESSION_SECONDS if token else 0
         return {"Set-Cookie": f"lastro_sessao={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={age}{secure}"}
 
+    def _mcp(self, path_token: str | None) -> None:
+        """Transporte HTTP do MCP: cada POST traz uma mensagem JSON-RPC e recebe a resposta em JSON.
+        O token vem no cabeçalho Authorization ou, para clientes que não mandam cabeçalho, no caminho."""
+        if self.command != "POST":                               # sem fluxo SSE iniciado pelo servidor
+            return self._send(405, {"erro": "Use POST."}, headers={"Allow": "POST"})
+        try:
+            who = mcp_principal(path_token or (self.headers.get("Authorization") or "").removeprefix("Bearer "))
+        except Refused as exc:
+            return self._send(401, {"erro": str(exc)}, headers={"WWW-Authenticate": 'Bearer realm="lastro"'})
+        _ctx.user = who["usuario"]["usuario"] if who["tipo"] == "usuario" else "chave:" + who["chave"]["id"]
+        try:
+            message = json.loads(self._body() or b"null")
+        except ValueError:
+            return self._send(400, {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "JSON inválido."}})
+        if isinstance(message, list):
+            answers = [a for a in (mcp_handle(m, who) for m in message) if a is not None]
+            return self._send(200, answers) if answers else self._send(202, b"")
+        answer = mcp_handle(message, who)
+        return self._send(200, answer) if answer is not None else self._send(202, b"")
+
     def _route(self) -> None:
         url = urlparse(self.path)
         parts = [unquote(p) for p in url.path.split("/") if p]
         query = {k: v[0] for k, v in parse_qs(url.query).items()}
         method = self.command
         base_url = f"http://{self.headers.get('Host', 'localhost')}"
-        _ctx.user = None
+        _ctx.user = _ctx.via = None
+        if parts[:1] == ["mcp"] and len(parts) <= 2:
+            return self._mcp(parts[1] if len(parts) == 2 else None)
         if not parts and method == "GET":
             return self._send(200, UI_FILE.read_bytes(), "text/html; charset=utf-8")
 
@@ -692,6 +1004,13 @@ class Handler(BaseHTTPRequestHandler):
             login(user["usuario"], data.get("atual"))            # confere a senha atual
             set_password(user["usuario"], data.get("nova"))
             return self._send(200, {"trocada": True}, headers=self._cookie(login(user["usuario"], data.get("nova"))))
+        if rest == ["tokens"] and method == "GET":
+            return self._send(200, {"tokens": list_tokens(user["usuario"]), "url": base_url + "/mcp"})
+        if rest == ["tokens"] and method == "POST":
+            return self._send(201, new_token(user["usuario"], self._json().get("rotulo", "")))
+        if rest[:1] == ["tokens"] and len(rest) == 2 and method == "DELETE":
+            revoke_token(user["usuario"], rest[1])
+            return self._send(200, {"revogado": rest[1]})
         if rest[:1] == ["users"]:
             if not user["admin"]:
                 raise Refused(403, "Só o administrador gerencia usuários.")

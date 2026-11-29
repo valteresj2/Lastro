@@ -6,7 +6,9 @@ import json
 import os
 import re
 import secrets
+import subprocess
 import sys
+import time
 import tempfile
 import threading
 import urllib.error
@@ -241,6 +243,158 @@ call("DELETE", f"/ui/api/spaces/{sid}/keys/{key['id']}")
 check("chave revogada perde o acesso", call("GET", url + "/graph", headers=auth, admin=False)[0] == 401)
 check("space excluído some", call("DELETE", f"/ui/api/spaces/{sid}")[0] == 200
       and call("GET", f"/ui/api/spaces/{sid}")[0] == 404 and not (Path(tmp.name) / sid).exists())
+
+# ------------------------------------------------------------------ servidor MCP
+def mcp(token, method, params=None, mid=1, path="/mcp"):
+    body = {"jsonrpc": "2.0", "method": method, **({"params": params} if params is not None else {}),
+            **({"id": mid} if mid is not None else {})}
+    req = urllib.request.Request(BASE + path, data=json.dumps(body).encode(), method="POST",
+                                 headers={"Content-Type": "application/json",
+                                          **({"Authorization": "Bearer " + token} if token else {})})
+    try:
+        with urllib.request.urlopen(req) as res:
+            raw = res.read()
+            return res.status, json.loads(raw) if raw else None
+    except urllib.error.HTTPError as exc:
+        return exc.code, json.loads(exc.read() or b"{}")
+
+
+def tool(token, name, **args):
+    result = mcp(token, "tools/call", {"name": name, "arguments": args})[1]["result"]
+    return result["content"][0]["text"], result["isError"]
+
+
+def wait_ready(space_id: str) -> None:
+    for _ in range(200):
+        if gw.read_space(space_id)["status"] != "compilando":
+            return
+        time.sleep(0.05)
+
+
+session[0] = ADMIN
+check("sem token, o MCP recusa", mcp(None, "tools/list")[0] == 401 and mcp("lastro_pat_inventado", "tools/list")[0] == 401)
+status, made = call("POST", "/ui/api/tokens", {"rotulo": "claude"})
+PAT = made["token"]
+check("token pessoal aparece uma vez e não fica gravado em claro", status == 201 and PAT.startswith("lastro_pat_")
+      and PAT not in (Path(tmp.name) / "_sistema" / "usuarios.json").read_text(encoding="utf-8")
+      and "token" not in call("GET", "/ui/api/tokens")[1]["tokens"][0])
+status, init = mcp(PAT, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+                                       "clientInfo": {"name": "teste", "version": "0"}})
+check("initialize negocia a versão e anuncia as ferramentas", status == 200 and init["id"] == 1
+      and init["result"]["protocolVersion"] == "2025-06-18" and "tools" in init["result"]["capabilities"]
+      and init["result"]["serverInfo"]["name"] == "lastro-gateway")
+check("versão desconhecida recebe a mais nova do servidor",
+      mcp(PAT, "initialize", {"protocolVersion": "1999-01-01"})[1]["result"]["protocolVersion"] == gw.MCP_VERSIONS[0])
+check("notificação não tem resposta", mcp(PAT, "notifications/initialized", mid=None) == (202, None))
+tools = mcp(PAT, "tools/list")[1]["result"]["tools"]
+check("ferramentas com esquema de entrada", {t["name"] for t in tools} == {
+    "listar_spaces", "consultar_space", "ver_entidade", "status_do_space", "criar_space", "adicionar_conhecimento",
+    "atualizar_base"} and all(t["inputSchema"]["type"] == "object" and "write" not in t for t in tools))
+text, failed = tool(PAT, "criar_space", nome="Base via MCP", descricao="criada pelo assistente", perfil="generico")
+check("o assistente cria um space e vira dono", not failed and "base-via-mcp" in text
+      and gw.read_space("base-via-mcp")["membros"] == {"ana": "dono"})
+text, failed = tool(PAT, "adicionar_conhecimento", space="Base via MCP", titulo="Regras do programa",
+                    texto="# Programa\n\nO Ponto Certo é o programa da Mercantil Aurora. O Banco Litoral é parceiro do Ponto Certo.\n")
+wait_ready("base-via-mcp")
+check("o assistente acrescenta conhecimento e a base é compilada", not failed and "regras-do-programa.md" in text
+      and gw.read_space("base-via-mcp")["ultimo"]["relacoes"] == 2)
+text, failed = tool(PAT, "consultar_space", space="base via mcp", pergunta="Quem é parceiro do Ponto Certo?")
+check("a consulta devolve o fato com o trecho e o documento", not failed
+      and "Banco Litoral —parceiro_de→ Ponto Certo" in text and "O Banco Litoral é parceiro do Ponto Certo" in text
+      and "[regras-do-programa.md]" in text and "cite o documento" in text)
+check("pergunta sem nada na base diz que não achou",
+      "Nada encontrado" in tool(PAT, "consultar_space", space="base-via-mcp", pergunta="temperatura em Marte")[0])
+check("entidade, situação e lista de spaces", "RELAÇÕES" in tool(PAT, "ver_entidade", space="base-via-mcp", nome="ponto certo")[0]
+      and "situação: pronto" in tool(PAT, "status_do_space", space="base-via-mcp")[0]
+      and "Base via MCP (id: base-via-mcp)" in tool(PAT, "listar_spaces")[0])
+check("erro de ferramenta volta como texto para o modelo se corrigir",
+      tool(PAT, "consultar_space", space="nao existe", pergunta="x y z")[1]
+      and tool(PAT, "ferramenta_que_nao_existe", space="base-via-mcp")[1]
+      and mcp(PAT, "metodo/inexistente")[1]["error"]["code"] == -32601)
+check("token no caminho serve a clientes que não mandam cabeçalho",
+      mcp(None, "tools/list", path="/mcp/" + PAT)[0] == 200)
+log = gw.read_audit("base-via-mcp")
+check("a auditoria marca o que veio pelo MCP", {a["acao"] for a in log if a.get("canal") == "mcp"} >= {
+    "space_criado", "documento_adicionado", "consulta"} and all(a["usuario"] == "ana" for a in log if a.get("canal") == "mcp"))
+
+# chave de um space: só consulta, só aquele space
+space_key = call("POST", "/ui/api/spaces/base-via-mcp/keys", {"rotulo": "chatgpt"})[1]["chave"]
+check("chave de space só enxerga as ferramentas de leitura",
+      {t["name"] for t in mcp(space_key, "tools/list")[1]["result"]["tools"]} == {
+          "listar_spaces", "consultar_space", "ver_entidade", "status_do_space"})
+check("chave de space consulta sem dizer o space e não altera nada",
+      "Banco Litoral" in tool(space_key, "consultar_space", pergunta="parceiro do Ponto Certo")[0]
+      and tool(space_key, "criar_space", nome="Indevido")[1]
+      and tool(space_key, "adicionar_conhecimento", titulo="x", texto="texto que não deve entrar na base")[1]
+      and not (Path(tmp.name) / "indevido").exists())
+
+# token de outro usuário: vale o papel dele
+enter("zeca", new_pass)
+ZPAT = call("POST", "/ui/api/tokens", {"rotulo": "meu"})[1]["token"]
+check("token de quem não é membro não acha o space", tool(ZPAT, "consultar_space", space="base-via-mcp", pergunta="parceiro")[1])
+session[0] = ADMIN
+call("POST", "/ui/api/spaces/base-via-mcp/members", {"usuario": "zeca", "papel": "leitor"})
+check("leitor consulta pelo MCP, mas não acrescenta conhecimento",
+      not tool(ZPAT, "consultar_space", space="base-via-mcp", pergunta="parceiro do Ponto Certo")[1]
+      and "papel de editor" in tool(ZPAT, "adicionar_conhecimento", space="base-via-mcp", titulo="x",
+                                    texto="texto que não deve entrar na base")[0])
+
+# ponte stdio
+lines = [json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}}),
+         json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+         json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                     "params": {"name": "consultar_space", "arguments": {"space": "base-via-mcp", "pergunta": "parceiro do Ponto Certo"}}})]
+proc = subprocess.run([sys.executable, str(Path(__file__).parent / "lastro_mcp.py")], input="\n".join(lines) + "\n",
+                      capture_output=True, text=True, encoding="utf-8", timeout=60,
+                      env={**os.environ, "LASTRO_MCP_TOKEN": PAT, "LASTRO_URL": BASE})
+out = [json.loads(x) for x in proc.stdout.splitlines() if x.strip()]
+check("a ponte stdio repassa as mensagens e ignora a notificação", [o["id"] for o in out] == [1, 2]
+      and "Banco Litoral" in out[1]["result"]["content"][0]["text"])
+call("DELETE", "/ui/api/tokens/" + made["id"])
+check("token revogado perde o acesso", mcp(PAT, "tools/list")[0] == 401)
+
+# ------------------------------------------------------------------ progresso da compilação
+session[0] = ADMIN
+hold, reached = threading.Event(), threading.Event()
+
+
+def slow_llm(prompt: str) -> str:                               # para na extração até o teste olhar o progresso
+    if prompt.startswith("Você extrai"):
+        reached.set()
+        hold.wait(10)
+    return fake_llm(prompt)
+
+
+gw.make_llm = lambda: slow_llm
+pid = call("POST", "/ui/api/spaces", {"nome": "Space com progresso", "perfil": "generico"})[1]["id"]
+call("PUT", f"/ui/api/spaces/{pid}/files/regras.md",
+     "# Programa\n\nO Ponto Certo é o programa da Mercantil Aurora. O Banco Litoral é parceiro do Ponto Certo.\n".encode())
+call("POST", f"/ui/api/spaces/{pid}/compile", {})
+reached.wait(10)
+mid = call("GET", f"/ui/api/spaces/{pid}")[1]
+prog = mid.get("progresso") or {}
+check("durante a compilação, o space mostra o percentual, a etapa e o documento", mid["status"] == "compilando"
+      and 40 <= prog.get("pct", 0) < 100 and prog["etapa"] == "extracao" and prog["documentos"] == ["regras.md"]
+      and prog["descricao"] == "Extraindo relações e fatos" and prog["total"] == 1)
+check("a lista de spaces e o MCP também mostram o percentual",
+      next(x for x in call("GET", "/ui/api/spaces")[1]["spaces"] if x["id"] == pid)["pct"] == prog["pct"]
+      and "Progresso:" in tool(call("POST", "/ui/api/tokens", {"rotulo": "p"})[1]["token"], "status_do_space", space=pid)[0])
+hold.set()
+wait_ready(pid)
+done = call("GET", f"/ui/api/spaces/{pid}")[1]
+check("ao terminar, o progresso some e a base fica pronta", done["status"] == "pronto" and done["progresso"] is None
+      and next(x for x in call("GET", "/ui/api/spaces")[1]["spaces"] if x["id"] == pid)["pct"] is None)
+gw.make_llm = lambda: fake_llm
+events = []
+import lastro  # noqa: E402
+lastro.compilar([Path(tmp.name) / pid / "docs"], llm=fake_llm, perfil="generico", consolidar=False, workers=1,
+                progresso=events.append)
+pcts = [e["pct"] for e in events]
+check("o percentual só cresce e passa por todas as etapas com chamadas", pcts == sorted(pcts) and pcts[0] <= 5
+      and pcts[-1] >= 95 and {"leitura", "mencoes", "extracao", "consolidacao"} <= {e["etapa"] for e in events})
+check("quem mostra o progresso não derruba a compilação",
+      lastro.compilar([Path(tmp.name) / pid / "docs"], llm=fake_llm, perfil="generico", consolidar=False, workers=1,
+                      progresso=lambda e: 1 / 0).entities)
 server.shutdown()
 print(f"\n{sum(results)}/{len(results)} verificações passaram")
 sys.exit(0 if all(results) else 1)
