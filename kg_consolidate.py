@@ -104,10 +104,13 @@ def llm_judge(llm: Callable[[str], str]) -> Callable[[dict, dict], bool]:
                   "Na dúvida, responda false.\n"
                   'Responda apenas JSON: {"same": true|false, "reason": "..."}\n\n'
                   + side("A", a) + "\n" + side("B", b))
+        judge.last_failed = False
         try:
             return bool(_parse_json(llm(prompt)).get("same"))
         except Exception:
+            judge.last_failed = True                             # quem guarda decisões não grava esta
             return False
+    judge.last_failed = False
     return judge
 
 
@@ -115,9 +118,11 @@ def consolidate_entities(kb: KnowledgeBase, judge: Callable[[dict, dict], bool] 
                          embed: Callable[[list[str]], list] | None = None,
                          summarize: Callable[[str, dict], str] | None = None,
                          embed_threshold: float = 0.8, max_judge_calls: int = 300,
-                         max_rounds: int = 3) -> KnowledgeBase:
-    """Devolve uma nova KnowledgeBase com as entidades equivalentes fundidas e auditadas."""
+                         max_rounds: int = 3, never: list | None = None) -> KnowledgeBase:
+    """Devolve uma nova KnowledgeBase com as entidades equivalentes fundidas e auditadas.
+    `never`: pares de nomes que uma pessoa mandou manter separados; não são fundidos nem julgados."""
     parent = {n: n for n in kb.entities}
+    apart = [(_key(a), _key(b)) for a, b in (never or [])]
 
     def find(x: str) -> str:
         while parent[x] != x:
@@ -243,6 +248,9 @@ def consolidate_entities(kb: KnowledgeBase, judge: Callable[[dict, dict], bool] 
         # ---- travas: o que a própria fonte mostra ser distinto ----
         def blocked(a: str, b: str, signals: dict) -> str | None:
             ca, cb = clusters[a], clusters[b]
+            na, nb = {_key(f) for f in ca.forms}, {_key(f) for f in cb.forms}
+            if any((x in na and y in nb) or (x in nb and y in na) for x, y in apart):
+                return "correção manual: manter separados"
             if set(ca.types) & NEVER_MERGE_TYPES or set(cb.types) & NEVER_MERGE_TYPES:
                 return "tabela/figura não se funde"
             if ("person" in ca.types) != ("person" in cb.types) and "person" in set(ca.types) | set(cb.types):
@@ -373,8 +381,8 @@ def _rebuild(kb: KnowledgeBase, find, log: dict, summarize) -> KnowledgeBase:
                                 old.get("arquivos_ignorados", []), old.get("falhas_de_llm", 0))
     for k in ("entidades_podadas", "trechos_ilegiveis", "extrator_de_texto", "segundos", "visao",
               "erros_de_llm", "falha_ao_induzir_schema", "linhas_de_borda_removidas",
-              "chamadas_ao_llm_por_passo", "registro", "como_as_relacoes_foram_resolvidas", "tabelas",
-              "trechos_fora_desta_fase"):
+              "chamadas_ao_llm_por_passo", "registro", "como_as_relacoes_foram_resolvidas", "tabelas", "perfis", "predicados",
+              "figuras", "reaproveitado_do_estado", "ingestao", "ordem_das_paginas"):
         if k in old:
             new.report[k] = old[k]
     log["entidades_antes"], log["entidades_depois"] = len(kb.entities), len(entities)

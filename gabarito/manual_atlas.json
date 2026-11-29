@@ -1,0 +1,45 @@
+{
+  "documento": "Manual de Operação do Atlas Backup 4.2 (corpus_fase2/manual/manual_atlas_backup.md)",
+  "familia": "tecnico",
+  "origem": "Documento sintético e gabarito escritos pelo Claude em 29/11/2026 para o critério da fase 2. Cada item traz um trecho literal. Não revisado por uma pessoa. Como o mesmo autor escreveu o documento e o gabarito, mede se o mecanismo funciona, não a qualidade em manuais reais.",
+  "entidades": [
+    {"id": "atlas", "nome": "Atlas Backup", "nomes": ["Atlas Backup", "Atlas Backup 4.2"], "tipo": "Produto"},
+    {"id": "agente", "nome": "Agente Atlas", "nomes": ["Agente Atlas"], "tipo": "Produto"},
+    {"id": "catalogo", "nome": "Servidor de Catálogo", "nomes": ["Servidor de Catálogo"], "tipo": "Produto"},
+    {"id": "console", "nome": "Console Web", "nomes": ["Console Web"], "tipo": "Produto"},
+    {"id": "postgres", "nome": "PostgreSQL 14", "nomes": ["PostgreSQL 14", "PostgreSQL"], "tipo": "Produto"},
+    {"id": "s3", "nome": "Repositório S3", "nomes": ["Repositório S3"], "tipo": "Produto"},
+    {"id": "agentconf", "nome": "agent.conf", "nomes": ["agent.conf", "arquivo agent.conf"], "tipo": "Documento"},
+    {"id": "retention", "nome": "retention_days", "nomes": ["retention_days", "parâmetro retention_days"], "tipo": "Conceito"},
+    {"id": "atlasctl", "nome": "atlasctl", "nomes": ["atlasctl", "comando atlasctl"], "tipo": "Conceito"},
+    {"id": "restore", "nome": "atlasctl restore", "nomes": ["atlasctl restore"], "tipo": "Conceito"},
+    {"id": "admin", "nome": "administrador de backup", "nomes": ["administrador de backup"], "tipo": "Pessoa"},
+    {"id": "operador", "nome": "operador", "nomes": ["operador"], "tipo": "Pessoa"},
+    {"id": "proc", "nome": "Procedimento de restauração", "nomes": ["Procedimento de restauração"], "tipo": "Regra"},
+    {"id": "infra", "nome": "Equipe de Infraestrutura", "nomes": ["Equipe de Infraestrutura"], "tipo": "Organização"},
+    {"id": "politica", "nome": "política de retenção", "nomes": ["política de retenção"], "tipo": "Regra"},
+    {"id": "erro", "nome": "ATL-103", "nomes": ["ATL-103", "erro ATL-103"], "tipo": "Conceito"}
+  ],
+  "relacoes": [
+    {"a": "infra", "b": "atlas", "fato": "A Equipe de Infraestrutura mantém o Atlas Backup", "trecho": "é mantida pela Equipe de Infraestrutura"},
+    {"a": "catalogo", "b": "postgres", "fato": "O Servidor de Catálogo requer o PostgreSQL 14", "trecho": "O Servidor de Catálogo requer o PostgreSQL 14"},
+    {"a": "agente", "b": "catalogo", "fato": "O Agente Atlas requer acesso de rede ao Servidor de Catálogo", "trecho": "O Agente Atlas requer acesso de rede ao Servidor de Catálogo"},
+    {"a": "agentconf", "b": "agente", "fato": "O arquivo agent.conf configura o Agente Atlas", "trecho": "O arquivo agent.conf configura o Agente Atlas"},
+    {"a": "politica", "b": "retention", "fato": "A política de retenção é definida por retention_days", "trecho": "A política de retenção é definida pelo parâmetro retention_days"},
+    {"a": "atlasctl", "b": "agente", "fato": "O comando atlasctl conversa com o Agente Atlas", "trecho": "conversa com o Agente Atlas"},
+    {"a": "admin", "b": "restore", "fato": "Só o administrador de backup executa atlasctl restore", "trecho": "Somente o administrador de backup pode executar atlasctl restore"},
+    {"a": "operador", "b": "console", "fato": "O operador acompanha as tarefas no Console Web", "trecho": "acompanhar as tarefas no Console Web"},
+    {"a": "proc", "b": "admin", "fato": "O Procedimento de restauração é executado pelo administrador de backup", "trecho": "O Procedimento de restauração é executado pelo administrador de backup"}
+  ],
+  "perguntas": [
+    {"pergunta": "Quem mantém o Atlas Backup?", "resposta": "Equipe de Infraestrutura", "entidades": ["atlas", "infra"], "palavras": [], "trecho": "é mantida pela Equipe de Infraestrutura"},
+    {"pergunta": "Que banco de dados o Servidor de Catálogo requer?", "resposta": "PostgreSQL 14", "entidades": ["catalogo", "postgres"], "palavras": [], "trecho": "O Servidor de Catálogo requer o PostgreSQL 14"},
+    {"pergunta": "Que arquivo configura o Agente Atlas?", "resposta": "agent.conf", "entidades": ["agentconf", "agente"], "palavras": [], "trecho": "O arquivo agent.conf configura o Agente Atlas"},
+    {"pergunta": "Qual o valor padrão de retention_days?", "resposta": "30", "entidades": ["retention"], "palavras": ["30"], "trecho": "O valor padrão é 30"},
+    {"pergunta": "Por que porta o Agente Atlas fala com o Servidor de Catálogo?", "resposta": "8443", "entidades": ["agente"], "palavras": ["8443"], "trecho": "pela porta 8443"},
+    {"pergunta": "Quem pode executar atlasctl restore?", "resposta": "O administrador de backup", "entidades": ["restore", "admin"], "palavras": [], "trecho": "Somente o administrador de backup pode executar atlasctl restore"},
+    {"pergunta": "Quem executa o Procedimento de restauração?", "resposta": "O administrador de backup", "entidades": ["proc", "admin"], "palavras": [], "trecho": "O Procedimento de restauração é executado pelo administrador de backup"},
+    {"pergunta": "Onde o operador acompanha as tarefas?", "resposta": "No Console Web", "entidades": ["operador", "console"], "palavras": [], "trecho": "acompanhar as tarefas no Console Web"},
+    {"pergunta": "O que indica o erro ATL-103?", "resposta": "Certificado TLS vencido no Servidor de Catálogo", "entidades": ["erro"], "palavras": ["certificado"], "trecho": "O erro ATL-103 indica certificado TLS vencido"}
+  ]
+}

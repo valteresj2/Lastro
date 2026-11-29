@@ -1,0 +1,33 @@
+{
+  "id": "negocio",
+  "versao": 1,
+  "familia": "negocio",
+  "descricao": "Contratos, regulamentos, políticas, atas, relatórios e comunicados de empresas: partes, obrigações, produtos, prazos e valores.",
+  "tipos_de_entidade": {
+    "Organizacao": "Organização",
+    "Area": "Organização",
+    "Pessoa": "Pessoa",
+    "Produto": "Produto",
+    "Categoria": "Conceito",
+    "Contrato": "Documento",
+    "Documento": "Documento",
+    "Clausula": "Regra",
+    "Obrigacao": "Regra",
+    "Evento": "Evento",
+    "Lugar": "Lugar",
+    "Valor": "Valor"
+  },
+  "tipos_de_relacao": ["parte_de", "contrata", "presta_servico_a", "fornece_a", "paga_a", "administra",
+                       "responsavel_por", "emite", "representa", "obrigado_a", "tem_direito_a",
+                       "regido_por", "substitui", "parceiro_de", "localizado_em", "participa_de"],
+  "entidade_e": "empresa, área, pessoa, produto, serviço, categoria, contrato, cláusula ou documento com nome ou número; também o papel fixo que o documento define para uma parte (\"CONTRATANTE\", \"CONTRATADA\", \"Locador\").",
+  "apelido_e": "razão social, nome fantasia, sigla ou o papel que o documento define para a parte (\"doravante CONTRATADA\"). Nunca descrição genérica (\"a empresa\", \"o cliente\").",
+  "foco": [
+    "partes e vínculos: quem contrata quem, quem presta serviço, fornece ou paga a quem, quem representa quem, quem é parceiro de quem",
+    "responsabilidade: que área ou pessoa administra, emite, aprova ou responde por quê",
+    "obrigações e direitos: a que cada parte está obrigada e a que tem direito, e que cláusula ou documento rege cada coisa",
+    "estrutura: que produto, categoria, cláusula ou área faz parte de quê, e o que substitui o quê"
+  ],
+  "papeis_sao_entidades": true,
+  "exemplos": []
+}

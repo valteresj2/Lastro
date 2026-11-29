@@ -111,7 +111,7 @@ with tempfile.TemporaryDirectory() as tmp:
     sheet = Path(tmp) / "pessoas.csv"                            # tabela: sem LLM, mesmas entidades do texto
     sheet.write_text("Pessoa,Cidade,Idade\nMiguel,Recife,60\nRosa,Campos,20\n", encoding="utf-8")
     kb = reg.build_with_registry([doc, sheet], fake_llm, workers=2, registry_path=Path(tmp) / "registro.json")
-    saved = json.loads((Path(tmp) / "registro.json").read_text(encoding="utf-8"))
+    saved = json.loads((Path(tmp) / "registro.json").read_text(encoding="utf-8"))["entradas"]
 rel = {(r.src, r.predicate, r.tgt): r for r in kb.relations}
 rej = kb.report["rejeicoes"]
 check("nome inventado não entra no registro", "Álvaro" not in kb.entities and rej.get("mencao_fora_da_fonte", 0) >= 1)

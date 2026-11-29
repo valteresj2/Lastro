@@ -1,0 +1,35 @@
+{
+  "documento": "Contrato de Prestação de Serviços nº 017/2026 (corpus_fase2/contrato/contrato_017_2026.md)",
+  "familia": "negocio",
+  "origem": "Documento sintético e gabarito escritos pelo Claude em 29/11/2026 para o critério da fase 2. Cada item traz um trecho literal. Não revisado por uma pessoa. Como o mesmo autor escreveu o documento e o gabarito, mede se o mecanismo funciona, não a qualidade em contratos reais.",
+  "entidades": [
+    {"id": "aurora", "nome": "Mercantil Aurora S.A.", "nomes": ["Mercantil Aurora S.A.", "Mercantil Aurora", "CONTRATANTE"], "tipo": "Organização"},
+    {"id": "nimbus", "nome": "Nimbus Tecnologia Ltda.", "nomes": ["Nimbus Tecnologia Ltda.", "Nimbus Tecnologia", "CONTRATADA"], "tipo": "Organização"},
+    {"id": "helena", "nome": "Helena Prado", "nomes": ["Helena Prado"], "tipo": "Pessoa"},
+    {"id": "otavio", "nome": "Otávio Brandão", "nomes": ["Otávio Brandão"], "tipo": "Pessoa"},
+    {"id": "portal", "nome": "Portal do Cliente", "nomes": ["Portal do Cliente"], "tipo": "Produto"},
+    {"id": "anexo", "nome": "Anexo I", "nomes": ["Anexo I"], "tipo": "Documento"},
+    {"id": "dataporto", "nome": "DataPorto Datacenter Ltda.", "nomes": ["DataPorto Datacenter Ltda.", "DataPorto Datacenter", "DataPorto"], "tipo": "Organização"},
+    {"id": "dirtec", "nome": "Diretoria de Tecnologia", "nomes": ["Diretoria de Tecnologia"], "tipo": "Organização"},
+    {"id": "lgpd", "nome": "Lei Geral de Proteção de Dados", "nomes": ["Lei Geral de Proteção de Dados", "LGPD"], "tipo": "Regra"},
+    {"id": "foro", "nome": "Comarca de Curitiba", "nomes": ["Comarca de Curitiba", "foro da Comarca de Curitiba"], "tipo": "Lugar"}
+  ],
+  "relacoes": [
+    {"a": "helena", "b": "aurora", "fato": "Helena Prado representa a Mercantil Aurora", "trecho": "neste ato representada por sua diretora Helena Prado"},
+    {"a": "otavio", "b": "nimbus", "fato": "Otávio Brandão representa a Nimbus Tecnologia", "trecho": "neste ato representada por seu sócio Otávio Brandão"},
+    {"a": "nimbus", "b": "aurora", "fato": "A Nimbus presta serviços à Mercantil Aurora", "trecho": "A CONTRATADA prestará à CONTRATANTE os serviços"},
+    {"a": "nimbus", "b": "portal", "fato": "A Nimbus hospeda e dá suporte ao Portal do Cliente", "trecho": "hospedagem e suporte do Portal do Cliente"},
+    {"a": "nimbus", "b": "dataporto", "fato": "A Nimbus pode subcontratar a DataPorto", "trecho": "A CONTRATADA poderá subcontratar a DataPorto Datacenter Ltda."},
+    {"a": "dirtec", "b": "aurora", "fato": "A Diretoria de Tecnologia é da Mercantil Aurora", "trecho": "A Diretoria de Tecnologia da CONTRATANTE"}
+  ],
+  "perguntas": [
+    {"pergunta": "Quem representa a contratante?", "resposta": "Helena Prado", "entidades": ["aurora", "helena"], "palavras": [], "trecho": "neste ato representada por sua diretora Helena Prado"},
+    {"pergunta": "Que empresa é a CONTRATADA?", "resposta": "Nimbus Tecnologia Ltda.", "entidades": ["nimbus"], "palavras": ["contratada"], "trecho": "doravante denominada CONTRATADA"},
+    {"pergunta": "Qual o valor mensal pago à contratada?", "resposta": "R$ 48.000,00", "entidades": ["aurora", "nimbus"], "palavras": ["48.000,00"], "trecho": "o valor mensal de R$ 48.000,00"},
+    {"pergunta": "Que disponibilidade é garantida para o Portal do Cliente?", "resposta": "99,5%", "entidades": ["portal"], "palavras": ["99,5"], "trecho": "disponibilidade mensal de 99,5% para o Portal do Cliente"},
+    {"pergunta": "Quem a contratada pode subcontratar?", "resposta": "DataPorto Datacenter Ltda.", "entidades": ["nimbus", "dataporto"], "palavras": [], "trecho": "A CONTRATADA poderá subcontratar a DataPorto Datacenter Ltda."},
+    {"pergunta": "Que área da contratante é a gestora do contrato?", "resposta": "Diretoria de Tecnologia", "entidades": ["dirtec", "aurora"], "palavras": [], "trecho": "A Diretoria de Tecnologia da CONTRATANTE é a gestora do contrato"},
+    {"pergunta": "Qual o foro do contrato?", "resposta": "Comarca de Curitiba", "entidades": ["foro"], "palavras": [], "trecho": "foro da Comarca de Curitiba"},
+    {"pergunta": "Em quanto tempo a contratada deve comunicar um incidente?", "resposta": "24 horas", "entidades": ["nimbus"], "palavras": ["24 horas"], "trecho": "em até 24 horas"}
+  ]
+}

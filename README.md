@@ -76,6 +76,8 @@ Para conferir a instalação, sem chave de API:
 
     python test_robustez.py
     python test_registro.py
+    python test_perfis.py
+    python test_estado.py
 
 ## Uso rápido: linha de comando
 
@@ -83,18 +85,31 @@ Para conferir a instalação, sem chave de API:
 e grava o grafo em todos os formatos. A chave vem da variável de ambiente, nunca do código:
 
     $env:OPENROUTER_API_KEY = "sk-or-..."          # Linux/macOS: export OPENROUTER_API_KEY=...
-    python run_openrouter.py livro.pdf --registro --saida out\livro --titulo "Grafo do livro" --foco "Personagem"
+    python run_openrouter.py livro.pdf --saida out\livro --titulo "Grafo do livro" --foco "Personagem"
+
+A extração com registro de entidades é o padrão. A pasta de saída guarda o estado da base: rodar de
+novo com um arquivo a mais processa só o arquivo novo.
+
+    python run_openrouter.py novo.pdf --saida out\livro                                 # no dia seguinte
+    python run_openrouter.py --saida out\livro --separar "Campos" "fazenda de Campos"   # desfaz uma fusão
 
 | Opção | O que faz |
 |---|---|
-| `caminhos` | Um ou mais arquivos ou pastas |
-| `--registro` | Usa o registro de entidades (recomendado). Sem ela, roda a extração trecho a trecho |
-| `--saida` | Pasta de saída (padrão `out`) |
+| `caminhos` | Arquivos ou pastas. Sem nenhum, recompila do estado gravado em `--saida` |
+| `--saida` | Pasta da base (padrão `out`) |
+| `--perfil` | `auto` (padrão; um roteador escolhe o perfil de cada documento), `generico`, ou o id de um perfil de `perfis/` |
+| `--visao` | Lê gráficos e diagramas com um modelo multimodal |
 | `--titulo`, `--foco` | Título da página HTML e entidade em destaque |
 | `--sem-juiz` | Não consolida nomes diferentes da mesma entidade |
+| `--separar A B`, `--unir A B` | Correção manual: nunca fundir, ou fundir sempre, estes dois nomes |
+| `--manter NOME`, `--descartar NOME` | Correção manual: não descartar como palavra comum, ou tirar do registro |
+| `--remover DOCUMENTO` | Tira um documento da base |
+| `--refazer` | Ignora o estado e processa tudo de novo (as correções continuam valendo) |
+| `--classico` | Usa o extrator anterior, um trecho por vez, sem registro |
 
-Variáveis de ambiente: `OPENROUTER_MODEL` (padrão `deepseek/deepseek-v4.1-flash-1017`) e
-`OPENROUTER_WORKERS` (chamadas simultâneas, padrão 8).
+Variáveis de ambiente: `OPENROUTER_MODEL` (padrão `deepseek/deepseek-v4.1-flash-1017`),
+`OPENROUTER_MODEL_MENCOES` (modelo mais barato só para a coleta de menções), `OPENROUTER_MODEL_VISAO`
+(modelo usado com `--visao`) e `OPENROUTER_WORKERS` (chamadas simultâneas, padrão 8).
 
 O que fica na pasta de saída:
 
@@ -104,34 +119,62 @@ O que fica na pasta de saída:
 | `knowledge_base.json` | Trechos, entidades, relações, proveniência e relatório de qualidade |
 | `lightrag_custom_kg.json` | Payload para `rag.ainsert_custom_kg` do LightRAG |
 | `graph.graphml` | Para Gephi, yEd, NetworkX |
-| `registro.json` | O registro de entidades (só com `--registro`) |
+| `registro.json` | O estado da base: registro de entidades, decisões já tomadas, correções manuais e o que cada documento rendeu |
 | `cache_llm.json` | Respostas do modelo: rodar de novo não repete chamadas já pagas |
-
-Ordem de grandeza do custo: o livro de 258 páginas fez cerca de 640 chamadas ao modelo com
-`--registro` (cerca de 270 sem ela).
 
 ## Uso em Python
 
 Qualquer função `prompt -> texto` serve como LLM. `openai_compatible_llm` cobre os serviços com API
 no formato da OpenAI.
 
-### Com registro de entidades
+### A entrada única: `lastro.compilar`
 
-    from kg_compiler import openai_compatible_llm, to_lightrag_custom_kg, to_graphml
-    from kg_registry import build_with_registry
-    from kg_consolidate import consolidate_entities, llm_judge
-    from kg_viz import export_html
+    from kg_compiler import openai_compatible_llm, to_lightrag_custom_kg
+    from lastro import compilar, corrigir, exportar
 
     llm = openai_compatible_llm("https://openrouter.ai/api/v1", API_KEY, "deepseek/deepseek-v4.1-flash-1017")
 
-    kb = build_with_registry(["./base"], llm, workers=8, registry_path="registro.json")
-    kb = consolidate_entities(kb, judge=llm_judge(llm))     # opcional: nomes sem palavra em comum
-
-    print(kb.report)                    # rejeições, órfãs, cobertura, decisões do registro
-    kb.to_json("knowledge_base.json")
-    to_graphml(kb, "graph.graphml")
-    export_html(kb, "grafo.html", title="Minha base")
+    kb = compilar(["./documentos"], llm=llm, saida="out/base")     # registro, perfis e consolidação
+    print(kb.report)                    # rejeições, órfãs, cobertura, decisões do registro, chamadas por passo
+    exportar(kb, "out/base", titulo="Minha base")                  # JSON, LightRAG, GraphML e página HTML
     payload = to_lightrag_custom_kg(kb, lang="pt")
+
+`compilar` escolhe o modo: com `llm`, a extração com registro de entidades; sem `llm`, o modo offline
+com spaCy. `modo="classico"` usa o extrator anterior, um trecho por vez. As funções de cada módulo
+(`kg_registry.build_with_registry`, `kg_compiler.build_knowledge_base`) continuam disponíveis.
+
+### Base que cresce: estado, correções e ingestão diária
+
+Com `saida`, a base guarda em `registro.json` o que já foi feito, e a compilação seguinte parte dali.
+
+    kb = compilar(["novo_contrato.pdf"], llm=llm, saida="out/base")   # só o arquivo novo vai ao modelo
+    kb.report["ingestao"]                   # novos, alterados, sem mudança, mantidos do estado
+    kb.report["chamadas_ao_llm_por_passo"]  # o que foi pago nesta execução
+    kb.report["reaproveitado_do_estado"]    # o que veio da execução anterior
+
+- **Só o que mudou volta ao modelo.** Arquivo com o mesmo conteúdo não é lido de novo, e os
+  documentos de execuções anteriores continuam na base mesmo sem serem passados. A entidade de um
+  arquivo novo é reconhecida como a mesma dos arquivos antigos, porque o registro é um só.
+- **Mesmo documento, mesmo grafo.** As decisões do juiz e do portão ficam gravadas e não são
+  perguntadas de novo. Sem isso, o modelo podia manter uma palavra em uma execução e descartar na
+  seguinte.
+- **Fusão errada se desfaz sem recompilar tudo.** As fusões ficam em `kb.report["registro"]` e em
+  `kb.report["consolidacao"]`. Para desfazer uma:
+
+      corrigir("out/base", "separar", "Campos", "fazenda de Campos")
+      kb = compilar([], llm=llm, saida="out/base")      # recompila do estado, sem os arquivos
+
+  Só os trechos que apontavam para a entidade desfeita são extraídos de novo. As outras correções
+  são `unir`, `manter` (não descartar como palavra comum) e `descartar`. Correção manual vale mais
+  que qualquer decisão do modelo e sobrevive a `refazer=True`.
+- **Modelo mais barato na coleta de menções:** `compilar(..., llm_mencoes=outro_llm)`. É o passo com
+  mais chamadas e o mais simples.
+
+No corpus Ponto Certo, compilar três documentos e acrescentar o quarto no dia seguinte fez 13
+chamadas ao modelo no segundo dia, contra 30 da compilação dos quatro de uma vez (sem contar o juiz
+da consolidação final). Os dois grafos
+cobrem o gabarito do mesmo jeito, mas não são idênticos (16 entidades e 18 relações contra 17 e 21):
+as decisões tomadas no primeiro dia são mantidas, e os trechos antigos não são lidos de novo.
 
 Como funciona, em três passos:
 
@@ -142,7 +185,34 @@ Como funciona, em três passos:
    relação é uma menção literal do trecho mais o id da entidade, o que permite ligar "o pai" a Miguel
    sem inventar texto. Relação ligada por descrição recebe confiança menor e fica marcada.
 
-Figuras ainda não entram por este caminho; use o pipeline abaixo com `vision=` para elas.
+Tabelas não passam por LLM: linhas e células entram no mesmo registro. Figuras também entram: com
+`visao=`, a descrição que o modelo de visão escreve é lida como texto e as setas de um diagrama viram
+relações com origem `vision`; sem ele, a figura só é ligada às entidades que o OCR dela cita.
+
+Depois da extração, os predicados que saíram fora do vocabulário do perfil são comparados com ele uma
+vez ("vive_em" vira "mora_em"); o que não tem equivalente fica como saiu. O mapa fica em
+`kb.report["predicados"]["normalizados"]`.
+
+### Perfis por tipo de documento
+
+Um romance, um manual e um contrato pedem coisas diferentes do extrator. Em vez de um prompt para
+cada caso, o Lastro usa **perfis**: arquivos JSON em `perfis/` que dizem quais tipos de entidade
+existem, o que conta como entidade, que relações procurar e que predicados preferir. O código é o
+mesmo para todos.
+
+    kb = compilar(["./base"], llm=llm, perfil="auto")      # padrão: o roteador escolhe por documento
+    kb = compilar(["./base"], llm=llm, perfil="tecnico")   # força um perfil
+    kb.report["perfis"]        # perfil e confiança de cada documento
+    kb.report["predicados"]    # quantas relações usam o vocabulário do perfil
+
+Vêm três perfis: `narrativo`, `tecnico` e `negocio`. Para criar outro, copie um deles, ajuste os
+campos e salve em `perfis/` com um `id` novo; todo tipo de entidade precisa apontar para um tipo da
+ontologia de topo (Pessoa, Organização, Lugar, Evento, Documento, Produto, Conceito, Regra, Valor,
+Outro). Quando o roteador não tem confiança, vale o perfil genérico.
+
+Medido em documentos sintéticos, o perfil elevou as relações esperadas de 5/9 para 8/9 em um manual
+técnico e de 5/6 para 6/6 em um contrato. No romance a cobertura ficou igual; o ganho ali foi só a
+consistência dos predicados.
 
 ### Extração trecho a trecho (pipeline original)
 
@@ -222,21 +292,32 @@ esperadas e perguntas, cada item com um trecho literal do documento.
   cabeçalho. A evidência de cada linha continua apontando para a posição na tabela original.
 - Em PDF, linha curta na borda da página com número de página só é removida se o resto do texto se
   repete em outra página. O que sai por essa regra fica em `kb.report["linhas_de_borda_removidas"]`.
+- PDF com páginas fora de ordem: se as páginas têm número impresso, voltam à ordem de leitura (a
+  página do arquivo continua na proveniência). Sem número, quando os títulos numerados estão fora de
+  sequência, cada página é lida sozinha e só leva o título que está nela, em vez de herdar o capítulo
+  da página anterior do arquivo. O que foi feito fica em `kb.report["ordem_das_paginas"]`.
+- Arquivo corrompido não derruba os outros: fica em `kb.report["ingestao"]["falharam"]`.
 
 ## Limitações conhecidas
 
-- O registro é gravado em disco, mas ainda não é reaproveitado entre execuções: cada compilação
-  recomeça do zero.
-- O portão de palavras comuns é uma decisão do modelo e pode variar entre execuções.
-- Com `--registro`, figuras ficam de fora.
-- Os predicados das relações são livres: o mesmo fato pode sair como `ama`, `amor` ou `afeto_por`.
+- A base incremental não é idêntica à compilada de uma vez: as decisões já tomadas são mantidas e os
+  trechos antigos só são extraídos de novo quando citam uma entidade nova ou apontam para uma
+  entidade que foi partida. Use `--refazer` para recompilar tudo.
+- Páginas fora de ordem e sem número impresso não voltam à ordem de leitura; elas só deixam de herdar
+  o título errado.
+- A normalização de predicados é uma decisão do modelo, gravada na primeira vez. Nos testes pequenos
+  ela fez poucas trocas, algumas discutíveis; o efeito em um documento grande não foi medido.
+- Figuras no caminho do registro foram testadas só com um modelo de visão simulado, e o modo estrito
+  (`vision_requires_confirmation`) existe apenas no modo clássico.
+- O modelo mais barato para a coleta de menções é uma opção; nenhum foi comparado.
 - Os gabaritos não foram revisados por uma pessoa, e falta medir um manual técnico e um contrato reais.
 
 ## Roteiro
 
 `docs/projeto_extracao_por_perfis.md` descreve o projeto em seis fases. Estão feitas a fase 0
-(gabarito e medição) e a fase 1 (registro de entidades). As próximas são perfis por tipo de documento
-com roteador, portões de qualidade com laço de cobertura e modo incremental.
+(gabarito e medição), a fase 1 (registro de entidades), a fase 2 (perfis e roteador) e a fase 4
+(modo incremental e estado entre execuções). Falta a fase 3, portões de qualidade com laço de
+cobertura.
 
 ## Arquivos
 
@@ -244,6 +325,10 @@ com roteador, portões de qualidade com laço de cobertura e modo incremental.
 |---|---|
 | `kg_compiler.py` | Parsers, extração trecho a trecho, validação, resolução de entidades e adaptadores de saída |
 | `kg_registry.py` | Extração com registro de entidades (menções, registro, extração com a fatia do registro) |
+| `lastro.py` | A entrada única: `compilar`, `corrigir` e `exportar` |
+| `kg_estado.py` | O estado da base entre execuções: decisões, correções manuais e o que cada documento rendeu |
+| `kg_perfis.py`, `perfis/` | Perfis de extração por tipo de documento e o roteador que escolhe um para cada arquivo |
+| `corpus_fase2/` | Manual técnico e contrato sintéticos usados para medir os perfis |
 | `kg_consolidate.py` | Consolidação entre documentos: candidatos, travas, juiz, divergências |
 | `kg_viz.py` | `export_html(kb, "grafo.html")`: página interativa do grafo |
 | `run_openrouter.py` | Linha de comando: compila com um modelo do OpenRouter e grava todos os formatos |
@@ -251,7 +336,7 @@ com roteador, portões de qualidade com laço de cobertura e modo incremental.
 | `gabarito/` | Gabaritos de *A Escrava Isaura* e do corpus Ponto Certo, e a linha de base medida |
 | `corpus_ponto_certo/` | Corpus sintético de negócio: regulamento, FAQ, planilha e ata |
 | `corpus_visao/`, `make_corpus_visao.py` | Corpus sintético do teste de visão |
-| `test_robustez.py`, `test_registro.py` | Testes sem chave de API e só com a biblioteca padrão e o próprio projeto |
+| `test_robustez.py`, `test_registro.py`, `test_perfis.py`, `test_estado.py` | Testes sem chave de API e só com a biblioteca padrão e o próprio projeto |
 | `test_kg_compiler.py`, `test_multidoc.py`, `test_visao.py`, `test_regression.py`, `run_test.py` | Testes do pipeline original, com respostas de LLM gravadas (`llm_replay.py`) |
 | `lightrag_check.py` | Insere em um LightRAG real e consulta o contexto |
 | `kg_compiler_v1.py` | Versão anterior do pipeline, usada como braço "antes" nos testes |

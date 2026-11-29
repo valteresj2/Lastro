@@ -440,6 +440,128 @@ dos dois caminhos. Com 9 relações, cada uma vale 11 pontos: o conjunto serve p
 para comparar percentuais. O critério da fase 2 (um manual técnico e um contrato reais) continua sem
 documento para medir.
 
+### Resultado da fase 2: perfis e roteador (29/11/2026)
+
+**O que foi feito.** `kg_perfis.py` e a pasta `perfis/`, com três perfis escritos à mão
+(`narrativo`, `tecnico`, `negocio`) em JSON, não YAML, para não acrescentar dependência. Um perfil
+define: tipos de entidade (cada um apontando para a ontologia de topo), predicados preferidos, o que
+conta como entidade e como outro nome, o que o extrator deve procurar e se papel ou cargo é entidade.
+O pipeline é o mesmo; o perfil só muda o texto dos prompts de menções, do portão e da extração. O
+perfil `generico` fica no código e reproduz exatamente os prompts anteriores (conferido: as mesmas
+chamadas saem do cache).
+
+O roteador faz uma chamada por documento, com títulos e o início do texto, e devolve um perfil com
+confiança. Confiança abaixo de 0,6, perfil inexistente, falha do modelo ou documento sem texto caem no
+genérico. Uso: `run_openrouter.py --registro --perfil auto|generico|<id>` (padrão `auto`).
+
+**Roteamento.** Nos sete documentos com texto, o roteador escolheu o perfil esperado, com confiança
+entre 0,85 e 0,99: narrativo para o livro, técnico para o manual, negócio para o contrato e para o
+regulamento, o FAQ e a ata do Ponto Certo.
+
+**Medição, perfil genérico contra perfil escolhido pelo roteador:**
+
+| Documento | Medida | Genérico | Com perfil |
+|---|---|---|---|
+| Manual técnico (sintético) | entidades / relações / perguntas | 14/16, 5/9, 5/9 | 16/16, 8/9, 8/9 |
+| Contrato (sintético) | entidades / relações / perguntas | 9/10, 5/6, 7/8 | 10/10, 6/6, 8/8 |
+| Ponto Certo (sintético) | entidades / relações / perguntas | 13/13, 5/9, 12/14 | 13/13, 8/9, 14/14 |
+| | entidades partidas | 1 | 0 |
+| A Escrava Isaura | entidades / relações / perguntas | 22/22, 40/44, 28/30 | 22/22, 40/44, 26/30 |
+| | relações no grafo | 774 | 555 |
+| | predicados distintos | 573 | 235 |
+
+Relações que usam o vocabulário de predicados do perfil: 86% no contrato, 71% no Ponto Certo e no
+manual, 39% no livro.
+
+**Leitura.**
+
+- Nos documentos técnicos e de negócio o perfil ganha, e o ganho vem de duas coisas: papéis
+  ("administrador de backup", "CONTRATADA") passam a ser entidades, e o foco do extrator aponta para
+  dependência, responsabilidade e obrigação em vez de parentesco e lugar.
+- No livro o perfil não melhora a cobertura. As relações esperadas ficaram iguais, duas perguntas
+  sobre objetos (o piano, a fortuna) deixaram de ser cobertas e o grafo tem 28% menos relações. Não
+  foi medido se as relações que saíram eram erradas ou certas. O ganho ali é só a consistência dos
+  predicados.
+- Critério da fase ("um manual técnico e um contrato passam sem mudança de código"): cumprido no
+  sentido do mecanismo, com ressalvas. Os dois documentos são sintéticos, curtos e escritos pelo mesmo
+  autor do gabarito. E a opção de papéis foi criada depois de ver o primeiro resultado do manual, em
+  que os perfis empatavam com o genérico; parte do ganho é ajuste ao próprio teste.
+
+**Duas mudanças que valem para qualquer perfil:** entidade com nome próprio fica no grafo mesmo sem
+relação (antes saía se fosse citada em um trecho só), e `kg_consolidate` preserva os campos novos do
+relatório (`perfis`, `predicados`).
+
+**Pendente:** medir com um manual e um contrato reais; medir a precisão com perfil; indução de perfil
+novo e exemplos acumulados (fase 5); o perfil é por documento, não por seção.
+
+### Buracos fechados, estabilidade e ingestão diária (29/11/2026)
+
+O que entrou (`kg_estado.py`, `lastro.py`, mudanças em `kg_registry.py`, `kg_compiler.py` e
+`kg_consolidate.py`; 31 verificações em `test_estado.py`, com LLM falso):
+
+- **Um caminho só.** `lastro.compilar` é a entrada única e o registro é o padrão; `--classico` mantém o
+  extrator anterior.
+- **Figuras no registro.** Com modelo de visão, a descrição é lida como texto e as setas viram relações
+  com origem `vision`; sem ele, a figura é ligada às entidades que o OCR cita. Testado só com um modelo
+  de visão falso sobre `corpus_visao/organograma.png`; o modo estrito (`vision_requires_confirmation`)
+  não existe neste caminho.
+- **Predicados.** Predicado fora do vocabulário do perfil é comparado com ele uma vez, e a resposta
+  fica gravada.
+- **Estado (`registro.json`).** Decisões do juiz, do portão, dos resumos, dos predicados e do juiz da
+  consolidação; correções manuais (separar, unir, manter, descartar); e, por documento, trechos,
+  menções e resposta da extração de cada trecho.
+- **Ordem das páginas.** Reordenação pelo número impresso; sem número, páginas isoladas quando os
+  títulos numerados estão fora de sequência.
+- **Arquivo corrompido** não derruba os outros.
+
+Medido com o modelo real (`deepseek/deepseek-v4.1-flash-1017`):
+
+| Corpus | Medida | Fase 2 | Agora |
+|---|---|---|---|
+| Ponto Certo, de uma vez | entidades / relações | 17 / 21 | 17 / 21 |
+| | relações esperadas, perguntas | 8/9, 14/14 | 8/9, 14/14 |
+| | segunda execução | repetia o portão | 0 chamadas, mesmo grafo |
+| Ponto Certo, 3 documentos + 1 no dia seguinte | chamadas no segundo dia | — | 13 (contra 30 de uma vez) |
+| | entidades / relações | — | 16 / 18 |
+| | relações esperadas, perguntas | — | 8/9, 14/14 |
+| Manual | relações esperadas, perguntas | 8/9, 8/9 | 8/9, 8/9 |
+| Contrato | relações esperadas, perguntas | 6/6, 8/8 | 6/6, 8/8 |
+
+Leitura:
+
+- O incremental não dá o mesmo grafo da compilação de uma vez (16/18 contra 17/21), embora cubra o
+  gabarito igual. Motivos: as decisões do primeiro dia são mantidas (o portão descartou "participante"
+  quando só havia três documentos) e os trechos antigos não são extraídos de novo, a menos que citem
+  uma entidade nova ou apontem para uma entidade que foi partida.
+- A normalização de predicados quase não mexeu nos corpora pequenos (um predicado em cada), e duas das
+  trocas eram discutíveis ("pontua_em" para "participa_de", "define" para "configura"). O prompt foi
+  endurecido depois disso e **não foi medido de novo**. No livro, onde havia 235 predicados distintos,
+  o efeito não foi medido.
+- Páginas fora de ordem, medido sem LLM contra o PDF em ordem: no PDF embaralhado (páginas soltas, sem
+  número impresso), 232 de 264 trechos tinham o capítulo errado e 160 juntavam páginas que não são
+  vizinhas. Com as páginas isoladas: 319 trechos, 0 com capítulo errado, 24 com o capítulo certo e 295
+  sem capítulo. A ordem de leitura não é recuperada; só deixa de haver contexto falso.
+- Reordenação por número impresso: conferida em um PDF de 8 páginas gerado e embaralhado para o teste.
+
+**Não feito:**
+
+- A compilação do livro com as mudanças parou no portão com erro 402 do OpenRouter (créditos). Faltam
+  a cobertura do livro com páginas isoladas, o efeito da normalização de predicados e a repetição
+  idêntica em um documento grande.
+- Modelo mais barato na coleta de menções: a opção existe, mas nenhum modelo foi comparado.
+- Regressão completa do Redpaper (`run_test.py` + `test_regression.py`, com a amostra de 18 páginas
+  do repositório do Docling e o spaCy instalados): **não reproduz o `baseline/` nesta máquina**, e a
+  causa é o ambiente, não o código. O parser dá 39 trechos contra 45 do baseline; o código do último
+  commit dá os mesmos 39, idênticos aos de agora. Os trechos que diferem são os de figura: o baseline
+  traz texto de OCR ("DATABASE 7 ceto performcometjob...") e aqui não há OCR instalado. Para a
+  regressão voltar a valer, é preciso regerar o baseline neste ambiente ou instalar o mesmo OCR.
+  O que foi confirmado: (a) as mudanças desta etapa não alteram os trechos do Redpaper; (b) a
+  extração refeita a partir dos trechos de `baseline/` continua idêntica (142 entidades, 203
+  relações, mesmo payload do LightRAG); (c) a regra de bordas removeu só dois rodapés de capítulo
+  ("Chapter 2. Roles and separation of duties 11", "Chapter 4. ... Banking example 77"), anotados no
+  relatório, e nenhum rodapé com número de página ficou dentro de um trecho.
+- `test_visao.py` não roda neste ambiente (falta `matplotlib`).
+
 ## 11. Custo
 
 Estimativa para o livro de 268 trechos:

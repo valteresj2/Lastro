@@ -425,6 +425,102 @@ def _drop_page_furniture(blocks: list[Block], n_pages: int, dropped: list[Block]
     return out
 
 
+_CHAPTER_NUM = re.compile(r"^\W*(chapter|cap[ií]tulo|part|parte|book|livro|appendix|ap[êe]ndice|anexo)\s+(\d{1,3})\b",
+                          re.I)
+
+
+def _printed_page(page_blocks: list[Block]) -> int | None:
+    """Número arábico impresso na última ou na primeira linha curta da página."""
+    for b in (page_blocks[-1], page_blocks[0]):
+        t = re.sub(r"\s+", " ", re.sub(r"[*_#]", "", b.text)).strip()
+        if b.kind != "paragraph" or not t or len(t) >= 110:
+            continue
+        if t.isdigit():
+            if len(t) <= 4:
+                return int(t)
+            continue
+        rest = _without_page_number(t)
+        if rest is None or _CHAPTER_WORD.fullmatch(rest):        # "CAPÍTULO 16" não é número de página
+            continue
+        for token in (t.split(" ")[0], t.split(" ")[-1]):
+            if token.isdigit() and len(token) <= 4:
+                return int(token)
+    return None
+
+
+def _page_order(numbers: list[int | None]) -> list[int] | None:
+    """Ordem de leitura das páginas pelo número impresso, ou None se o arquivo já está em ordem ou
+    os números não parecem numeração de página (poucos, repetidos ou muito espalhados)."""
+    known = [n for n in numbers if n is not None]
+    if len(known) < max(4, 0.6 * len(numbers)) or len(set(known)) < 0.95 * len(known):
+        return None
+    if max(known) - min(known) + 1 > 1.2 * len(numbers):
+        return None
+    if all(a < b for a, b in zip(known, known[1:])):
+        return None
+    used = set(known)
+    keys: list[tuple] = []
+    for i, n in enumerate(numbers):
+        if n is None:                                            # sem número: página antes da seguinte,
+            nxt = numbers[i + 1] if i + 1 < len(numbers) else None   # depois da anterior, ou onde está
+            prev = numbers[i - 1] if i else None
+            if nxt is not None and nxt - 1 not in used:
+                n = nxt - 1
+            elif prev is not None and prev + 1 not in used:
+                n = prev + 1
+            if n is not None:
+                used.add(n)
+        keys.append((n, i) if n is not None else (keys[-1][0], i) if keys else (min(known) - 1, i))
+    return sorted(range(len(numbers)), key=lambda i: keys[i])
+
+
+def _out_of_sequence(blocks: list[Block]) -> str:
+    """Títulos numerados ("CAPÍTULO 16", "CAPÍTULO 3"...) que não seguem a ordem: sinal de páginas
+    fora de ordem. Devolve a descrição do problema, ou "" se não há."""
+    seqs: dict[str, list[int]] = defaultdict(list)
+    for b in blocks:
+        m = _CHAPTER_NUM.match(b.text) if b.kind == "heading" else None
+        if m:
+            seqs[_flat(m.group(1))].append(int(m.group(2)))
+    for word, nums in seqs.items():
+        drops = sum(b < a for a, b in zip(nums, nums[1:]))
+        if len(nums) >= 4 and len(set(nums)) == len(nums) and drops >= max(2, 0.2 * (len(nums) - 1)):
+            return f"títulos \"{word} N\" fora de sequência ({drops} recuos em {len(nums)} títulos)"
+    return ""
+
+
+def _fix_page_order(blocks: list[Block], notes: list[Block]) -> list[Block]:
+    """Páginas fora de ordem. Com número de página impresso, as páginas voltam à ordem de leitura
+    (a página do arquivo continua na proveniência). Sem ele, quando os títulos numerados estão fora
+    de sequência não dá para saber a ordem: cada página passa a ser lida sozinha, sem herdar o
+    título da página anterior do arquivo, que seria de outro capítulo."""
+    pages: dict[int, list[Block]] = defaultdict(list)
+    for b in blocks:
+        if b.page is not None:
+            pages[b.page].append(b)
+    physical = sorted(pages)
+    order = _page_order([_printed_page(pages[p]) for p in physical]) if len(physical) >= 4 else None
+    if order:
+        moved = sum(i != j for i, j in enumerate(order))
+        notes.append(Block("note", f"{moved} de {len(physical)} páginas reordenadas pelo número impresso"))
+        return [b for i in order for b in pages[physical[i]]] + [b for b in blocks if b.page is None]
+    return blocks
+
+
+def _isolate_pages(blocks: list[Block], notes: list[Block]) -> list[Block]:
+    why = _out_of_sequence(blocks)
+    if not why:
+        return blocks
+    notes.append(Block("note", why + "; sem número de página impresso, cada página é lida sozinha e só leva "
+                                     "o título que está nela"))
+    out: list[Block] = []
+    for i, b in enumerate(blocks):
+        if i and b.page != blocks[i - 1].page:
+            out.append(Block("pagebreak", page=b.page))
+        out.append(b)
+    return out
+
+
 def parse_pdf(path: Path, figures: bool = False) -> list[Block]:
     """figures=True recorta cada figura (imagem ou desenho vetorial) para a etapa de visão."""
     blocks: list[Block] = []
@@ -466,8 +562,12 @@ def parse_pdf(path: Path, figures: bool = False) -> list[Block]:
                     if len(rows) >= 2:
                         blocks.append(Block("table", rows=rows, page=n))
     dropped: list[Block] = []
-    kept = _attach_captions(_normalize_headings(_drop_page_furniture(blocks, n_pages, dropped)))
-    return kept + dropped                                        # só para o relatório; não viram chunk
+    notes: list[Block] = []
+    blocks = _fix_page_order(blocks, notes)
+    kept = _normalize_headings(_drop_page_furniture(blocks, n_pages, dropped))
+    if not notes:
+        kept = _isolate_pages(kept, notes)
+    return _attach_captions(kept) + dropped + notes              # só para o relatório; não viram chunk
 
 
 _IMAGE_TYPES = ("image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp", "image/tiff")
@@ -850,8 +950,11 @@ def build_chunks(doc: str, blocks: list[Block], max_chars: int = 1400,
                 for offset, part in _split_table(rows, b.caption, max_table_chars):
                     add("table", (b.caption + "\n" if b.caption else "") + _table_markdown(part),
                         [b.page] if b.page else [], rows=part, row_offset=offset, layout=layout, **common)
-        elif b.kind in ("unreadable", "dropped"):
+        elif b.kind in ("unreadable", "dropped", "note"):
             continue
+        elif b.kind == "pagebreak":                              # páginas fora de ordem: nada passa adiante
+            flush()
+            stack.clear()
         elif b.kind == "figure":
             flush()
             text = (b.caption + "\n" if b.caption else "") + b.text
@@ -1678,6 +1781,7 @@ def build_knowledge_base(
     skipped: list[str] = []
     unreadable: list[str] = []
     edge_dropped: list[str] = []
+    page_order: list[str] = []
     vision_stats: dict = {}
     for f in _iter_files(paths):
         parser = PARSERS.get(f.suffix.lower())
@@ -1691,6 +1795,7 @@ def build_knowledge_base(
             blocks = apply_vision(f.name, blocks, vision, ocr_lang or "eng", vision_stats)
         unreadable += sorted({f"{f.name} p.{b.page}" for b in blocks if b.kind == "unreadable"})
         edge_dropped += [f"{f.name} p.{b.page}: {b.text}" for b in blocks if b.kind == "dropped"]
+        page_order += [f"{f.name}: {b.text}" for b in blocks if b.kind == "note"]
         chunks += build_chunks(f.name, blocks, max_chunk_chars, max_table_chars)
     if not chunks:
         raise ValueError("Nenhum conteúdo extraído dos caminhos informados.")
@@ -1828,6 +1933,8 @@ def build_knowledge_base(
     if schema_error:
         kb.report["falha_ao_induzir_schema"] = schema_error
     kb.report["linhas_de_borda_removidas"] = edge_dropped
+    if page_order:
+        kb.report["ordem_das_paginas"] = page_order
     if vision:
         kb.report["visao"] = vision_stats
     kb.report["entidades_multi_documento"] = sum(len({p.doc for p in e.provenance}) > 1 for e in entities.values())

@@ -1,0 +1,33 @@
+{
+  "id": "tecnico",
+  "versao": 1,
+  "familia": "tecnico",
+  "descricao": "Manuais, guias de instalação e operação, especificações e documentação de sistemas, equipamentos ou software.",
+  "tipos_de_entidade": {
+    "Produto": "Produto",
+    "Componente": "Produto",
+    "Ferramenta": "Produto",
+    "Comando": "Conceito",
+    "Parametro": "Conceito",
+    "Conceito": "Conceito",
+    "Procedimento": "Regra",
+    "Requisito": "Regra",
+    "Papel": "Pessoa",
+    "Organizacao": "Organização",
+    "Documento": "Documento",
+    "Versao": "Valor"
+  },
+  "tipos_de_relacao": ["parte_de", "depende_de", "requer", "configura", "executa", "usa", "produz",
+                       "substitui", "compativel_com", "conecta_a", "armazena_em", "definido_em",
+                       "responsavel_por", "precede"],
+  "entidade_e": "produto, componente, ferramenta, comando, parâmetro, arquivo, procedimento, papel (por exemplo \"administrador\") ou termo que o documento define ou usa como termo próprio do assunto.",
+  "apelido_e": "sigla, nome por extenso, nome do comando ou do arquivo correspondente. Nunca uma descrição (\"o sistema\", \"a ferramenta\").",
+  "foco": [
+    "composição e dependência: o que faz parte de quê, o que depende de quê, o que requer o quê, o que substitui ou é compatível com o quê",
+    "funcionamento: que componente ou comando configura, executa, usa, produz, conecta ou armazena o quê",
+    "procedimentos: quem executa, que passo vem antes de qual, e que ferramenta ou comando cada passo usa",
+    "onde cada termo, parâmetro ou requisito é definido"
+  ],
+  "papeis_sao_entidades": true,
+  "exemplos": []
+}

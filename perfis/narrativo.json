@@ -1,0 +1,25 @@
+{
+  "id": "narrativo",
+  "versao": 1,
+  "familia": "narrativo",
+  "descricao": "Romances, contos, biografias e relatos: personagens, lugares e acontecimentos de uma história.",
+  "tipos_de_entidade": {
+    "Personagem": "Pessoa",
+    "Grupo": "Organização",
+    "Lugar": "Lugar",
+    "Acontecimento": "Evento",
+    "Documento": "Documento",
+    "Objeto": "Outro"
+  },
+  "tipos_de_relacao": ["parente_de", "casado_com", "senhor_de", "serve_a", "ama", "amigo_de", "persegue",
+                       "ajuda", "engana", "mora_em", "esta_em", "vai_para", "foge_de", "nasceu_em",
+                       "participa_de", "autor_de", "possui"],
+  "entidade_e": "personagem com nome próprio; lugar, acontecimento, documento ou objeto que tem papel na história e é tratado como um só do começo ao fim.",
+  "apelido_e": "outro nome próprio, nome falso ou apelido exclusivo do personagem. Nunca tratamento, parentesco ou condição (\"senhor\", \"pai\", \"escrava\").",
+  "foco": [
+    "relações entre personagens: parentesco, casamento, posse ou servidão, afeto, amizade, conflito, ajuda",
+    "relações de lugar: onde um personagem mora, está, nasceu, para onde vai, de onde vem ou foge, e onde fica cada lugar",
+    "quem participa de cada acontecimento e quem escreve, lê, entrega ou possui cada documento ou objeto"
+  ],
+  "exemplos": []
+}
