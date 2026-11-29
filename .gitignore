@@ -21,3 +21,8 @@ venv/
 .idea/
 Thumbs.db
 desktop.ini
+
+# ficam só na máquina: saídas com texto de terceiros e notas de sessão
+/baseline/
+/resultado/
+/memory.md

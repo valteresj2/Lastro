@@ -254,9 +254,13 @@ com roteador, portões de qualidade com laço de cobertura e modo incremental.
 | `test_robustez.py`, `test_registro.py` | Testes sem chave de API e só com a biblioteca padrão e o próprio projeto |
 | `test_kg_compiler.py`, `test_multidoc.py`, `test_visao.py`, `test_regression.py`, `run_test.py` | Testes do pipeline original, com respostas de LLM gravadas (`llm_replay.py`) |
 | `lightrag_check.py` | Insere em um LightRAG real e consulta o contexto |
-| `kg_compiler_v1.py`, `baseline/` | Versão anterior do pipeline e suas saídas, usadas na regressão |
-| `resultado/`, `resultado_multidoc/`, `resultado_visao/` | Saídas dos testes do pipeline original |
-| `docs/`, `memory.md` | Documento de projeto e histórico das sessões de desenvolvimento |
+| `kg_compiler_v1.py` | Versão anterior do pipeline, usada como braço "antes" nos testes |
+| `resultado_multidoc/`, `resultado_visao/` | Saídas dos testes com corpus sintético |
+| `docs/` | Documento de projeto, com o histórico das medições |
+
+`run_test.py` e `test_regression.py` usam uma amostra de um Redpaper da IBM e as saídas de uma versão
+anterior (`resultado/` e `baseline/`). Essas pastas têm texto de terceiros e não estão no
+repositório; sem elas, esses dois testes não rodam.
 
 ## Nota sobre os testes
 
