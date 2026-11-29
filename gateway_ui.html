@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lastro Gateway</title>
+<style>
+:root{--bg:#f6f5f1;--panel:#fff;--ink:#1d2327;--muted:#5d676f;--line:#dedbd2;--accent:#0b6e5f;--accent-ink:#fff;
+  --warn:#9a5b00;--bad:#a4262c;--ok:#1d6b34;--soft:#eef3f1;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#14181a;--panel:#1c2225;--ink:#e8eaeb;--muted:#9aa5ac;--line:#30383d;
+  --accent:#4fc3ae;--accent-ink:#06231e;--warn:#e0a84a;--bad:#f08a8f;--ok:#7fd29a;--soft:#222b2e}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:270px 1fr;min-height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:14px}
+.brand{font-weight:700;font-size:18px;letter-spacing:.2px}
+.brand small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.spaces{display:flex;flex-direction:column;gap:4px;overflow:auto}
+.space{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:8px;padding:8px 10px;cursor:pointer}
+.space:hover{background:var(--soft)}
+.space[aria-current=true]{background:var(--soft);border-color:var(--line)}
+.space b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.space span{font-size:12px;color:var(--muted)}
+main{padding:26px 32px;max-width:1180px;width:100%}
+h1{font-size:24px;margin:0 0 2px}h2{font-size:16px;margin:0 0 10px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 13px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=text],textarea,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+.badge{display:inline-block;font-size:12px;border-radius:99px;padding:2px 9px;border:1px solid var(--line)}
+.badge.pronto{color:var(--ok);border-color:var(--ok)}.badge.erro{color:var(--bad);border-color:var(--bad)}
+.badge.compilando{color:var(--warn);border-color:var(--warn)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:18px 0 16px}
+.tab{background:none;border:none;border-bottom:2px solid transparent;padding:8px 14px;cursor:pointer;color:var(--muted)}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600}
+code,.mono{font-family:var(--mono);font-size:13px}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow:auto;margin:8px 0;font:13px/1.45 var(--mono);white-space:pre-wrap;word-break:break-all}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center;color:var(--muted)}
+.drop.over{border-color:var(--accent);background:var(--soft)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.stat b{display:block;font-size:20px}.stat span{font-size:12px;color:var(--muted)}
+.alert{border-left:4px solid var(--bad);background:var(--soft);padding:10px 12px;border-radius:6px;margin:10px 0}
+.alert.warn{border-color:var(--warn)}.alert.ok{border-color:var(--ok)}
+iframe{width:100%;height:72vh;border:1px solid var(--line);border-radius:10px;background:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:900px){.app{grid-template-columns:1fr}aside{border-right:none;border-bottom:1px solid var(--line)}.grid2{grid-template-columns:1fr}main{padding:18px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">Lastro Gateway<small>bases de conhecimento auditáveis</small></div>
+    <button class="btn primary" id="new-space">+ Novo space</button>
+    <nav class="spaces" id="spaces" aria-label="Spaces"></nav>
+    <div class="small muted" id="env"></div>
+    <div class="small" id="me" style="margin-top:auto;border-top:1px solid var(--line);padding-top:10px"></div>
+  </aside>
+  <main id="main" aria-live="polite"></main>
+</div>
+<script>
+const $ = (sel, el = document) => el.querySelector(sel);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const state = {spaces: [], current: null, tab: "fontes", detail: null, env: {}, timer: null, shownKey: null, user: null, minPass: 10};
+const ROLES = ["leitor", "editor", "dono"];
+const can = role => ROLES.indexOf(state.detail.papel) >= ROLES.indexOf(role);
+
+async function api(method, path, body, raw) {
+  const opts = {method, headers: {"X-Lastro": "1"}};
+  if (raw) opts.body = raw;
+  else if (body !== undefined) { opts.body = JSON.stringify(body); opts.headers["Content-Type"] = "application/json"; }
+  const res = await fetch("/ui/api" + path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && state.user && !path.startsWith("/password")) { state.user = null; clearInterval(state.timer); renderLogin("Sua sessão terminou. Entre de novo."); }
+  if (!res.ok) throw new Error(data.erro || ("Erro " + res.status));
+  return data;
+}
+const when = s => s ? new Date(s).toLocaleString("pt-BR", {dateStyle: "short", timeStyle: "short"}) : "—";
+const size = n => n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : n > 1024 ? Math.round(n / 1024) + " KB" : (n || 0) + " B";
+const statusName = {vazio: "sem base", compilando: "compilando", pronto: "pronto", erro: "erro"};
+
+async function loadSpaces() {
+  const data = await api("GET", "/spaces");
+  state.spaces = data.spaces; state.env = data;
+  $("#env").innerHTML = `Modelo: <span class="mono">${esc(data.modelo)}</span><br>` +
+    (data.llm_configurado ? "Chave do modelo configurada." : "<b>Sem chave do modelo:</b> defina OPENROUTER_API_KEY e reinicie.");
+  $("#spaces").innerHTML = state.spaces.map(s => `<button class="space" data-id="${esc(s.id)}" aria-current="${s.id === state.current}">
+      <b>${esc(s.nome)}</b><span>${s.documentos} documento(s) · ${esc(statusName[s.status] || s.status)}</span></button>`).join("")
+    || `<div class="small muted">Nenhum space ainda.</div>`;
+}
+$("#spaces").addEventListener("click", e => { const b = e.target.closest(".space"); if (b) openSpace(b.dataset.id); });
+$("#new-space").addEventListener("click", () => { if (!state.user) return; state.current = null; clearInterval(state.timer); loadSpaces(); renderNew(); });
+
+function renderNew(error) {
+  $("#main").innerHTML = `<h1>Novo space</h1>
+  <p class="muted">Um space é uma base de conhecimento com nome: os documentos, o grafo gerado a partir deles, o histórico e as chaves de acesso.</p>
+  <div class="card"><form id="form-new">
+    <label for="nome">Nome do space</label><input type="text" id="nome" maxlength="80" required placeholder="Ex.: Contratos de fornecedores 2026">
+    <label for="descricao">Descrição (opcional)</label><input type="text" id="descricao" maxlength="400">
+    <label for="perfil">Perfil de extração</label>
+    <select id="perfil"><option value="auto">Automático (o roteador escolhe por documento)</option>
+      <option value="negocio">Negócio (contratos, regulamentos, atas)</option><option value="tecnico">Técnico (manuais, procedimentos)</option>
+      <option value="narrativo">Narrativo (livros, relatos)</option><option value="generico">Genérico</option></select>
+    <label for="arquivos">Documentos iniciais (opcional)</label>
+    <input type="file" id="arquivos" multiple accept="${esc((state.env.tipos || []).join(","))}">
+    <p class="small muted">Com documentos, a base é compilada e o grafo é gerado assim que o space é criado.</p>
+    ${error ? `<div class="alert">${esc(error)}</div>` : ""}
+    <div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Criar space</button></div>
+  </form></div>`;
+  $("#form-new").addEventListener("submit", async e => {
+    e.preventDefault();
+    const files = [...$("#arquivos").files];
+    try {
+      const s = await api("POST", "/spaces", {nome: $("#nome").value, descricao: $("#descricao").value, perfil: $("#perfil").value});
+      for (const f of files) await api("PUT", `/spaces/${s.id}/files/${encodeURIComponent(f.name)}`, undefined, f);
+      if (files.length) await api("POST", `/spaces/${s.id}/compile`, {});
+      await openSpace(s.id);
+    } catch (err) { renderNew(err.message); }
+  });
+  $("#nome").focus();
+}
+
+async function openSpace(id, keepTab) {
+  if (state.current !== id) state.shownKey = null;
+  state.current = id; if (!keepTab) state.tab = "fontes";
+  await refresh(); loadSpaces();
+  clearInterval(state.timer);
+  state.timer = setInterval(async () => { if (state.detail && state.detail.status === "compilando") { await refresh(); loadSpaces(); } }, 2500);
+}
+async function refresh() { state.detail = await api("GET", "/spaces/" + state.current); render(); }
+
+function render(flash) {
+  const d = state.detail, u = d.ultimo || {};
+  const tabs = [["fontes", "Fontes"], ["grafo", "Grafo"], ["gateway", "Gateway"], ["governanca", "Governança"]];
+  $("#main").innerHTML = `<div class="row" style="justify-content:space-between">
+    <div><h1>${esc(d.nome)} <span class="badge ${esc(d.status)}">${esc(statusName[d.status] || d.status)}</span></h1>
+      <div class="muted small">${esc(d.descricao || "")} · criado em ${when(d.criado_em)} · perfil ${esc(d.perfil)}</div></div>
+    <div class="row"><span class="badge">seu papel: ${esc(d.papel)}</span>${can("dono") ? `<button class="btn danger" id="del-space">Excluir space</button>` : ""}</div></div>
+  ${d.status === "erro" ? `<div class="alert"><b>A última compilação falhou.</b> ${esc(d.mensagem)}${u.quando ? " A base anterior continua disponível." : ""}</div>` : ""}
+  ${d.status === "pronto" && d.mensagem ? `<div class="alert warn">${esc(d.mensagem)}</div>` : ""}
+  ${d.status === "compilando" ? `<div class="alert warn">Compilando desde ${when(d.iniciado_em)}. A página se atualiza sozinha.</div>` : ""}
+  ${flash ? `<div class="alert ${flash.ok ? "ok" : ""}">${esc(flash.text)}</div>` : ""}
+  <div class="tabs" role="tablist">${tabs.map(([k, t]) => `<button class="tab" role="tab" data-tab="${k}" aria-selected="${state.tab === k}">${t}</button>`).join("")}</div>
+  <div id="pane"></div>`;
+  if ($("#del-space")) $("#del-space").addEventListener("click", async () => {
+    if (!confirm(`Excluir o space "${d.nome}" com todos os documentos, o grafo e as chaves? Isso não pode ser desfeito.`)) return;
+    try { await api("DELETE", "/spaces/" + d.id); state.current = null; clearInterval(state.timer); await loadSpaces(); renderNew(); }
+    catch (err) { render({text: err.message}); }
+  });
+  document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => { state.tab = b.dataset.tab; render(); }));
+  ({fontes: paneSources, grafo: paneGraph, gateway: paneGateway, governanca: paneGovernance})[state.tab]();
+}
+const act = async (fn, okText) => { try { await fn(); await refresh(); loadSpaces(); if (okText) render({ok: true, text: okText}); } catch (err) { render({text: err.message}); } };
+
+function paneSources() {
+  const d = state.detail, edit = can("editor"), busy = d.status === "compilando" || !edit;
+  const pending = d.documentos.filter(x => x.situacao !== "na base").length;
+  $("#pane").innerHTML = `<div class="card"><h2>Documentos do space</h2>
+    <table><thead><tr><th>Documento</th><th>Tamanho</th><th>Situação</th><th>Perfil</th><th>Trechos</th><th></th></tr></thead><tbody>
+    ${d.documentos.map(x => `<tr><td>${esc(x.nome)}<div class="small muted mono" title="SHA-256">${esc((x.sha256 || "").slice(0, 16))}</div></td>
+      <td>${size(x.bytes)}</td><td>${esc(x.situacao)}</td><td>${esc(x.perfil || "—")}</td><td>${x.trechos || "—"}</td>
+      <td>${x.sha256 ? `<button class="btn danger small" data-rm="${esc(x.nome)}" ${busy ? "disabled" : ""}>Remover</button>` : ""}</td></tr>`).join("")
+      || `<tr><td colspan="6" class="muted">Nenhum documento. Adicione abaixo.</td></tr>`}
+    </tbody></table>
+    <div class="row" style="margin-top:14px">
+      <button class="btn primary" id="compile" ${busy || !d.documentos.length ? "disabled" : ""}>${pending ? `Atualizar a base (${pending} pendente${pending > 1 ? "s" : ""})` : "Compilar de novo"}</button>
+      <button class="btn" id="redo" ${busy || !d.documentos.length ? "disabled" : ""} title="Ignora o que já foi processado e paga todas as chamadas de novo">Refazer do zero</button>
+      <span class="small muted">${edit ? "Atualizar processa só o que é novo ou mudou." : "Como leitor, você vê os documentos mas não altera o space."}</span></div></div>
+  <div class="grid2" ${edit ? "" : "hidden"}>
+    <div class="card"><h2>Adicionar arquivos</h2>
+      <div class="drop" id="drop">Arraste arquivos para cá ou <label for="more" style="display:inline;color:var(--accent);cursor:pointer;text-decoration:underline">escolha no computador</label>
+        <input type="file" id="more" multiple hidden accept="${esc((state.env.tipos || []).join(","))}">
+        <div class="small">${esc((state.env.tipos || []).join(" "))}</div></div></div>
+    <div class="card"><h2>Colar texto</h2><form id="form-text">
+      <label for="t-titulo">Título</label><input type="text" id="t-titulo" maxlength="60" placeholder="Ex.: ata da reunião de março">
+      <label for="t-texto">Texto</label><textarea id="t-texto" rows="5" required></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn" type="submit">Adicionar texto</button></div></form></div>
+  </div>`;
+  const upload = files => act(async () => { for (const f of files) await api("PUT", `/spaces/${d.id}/files/${encodeURIComponent(f.name)}`, undefined, f); },
+    `${files.length} arquivo(s) adicionado(s). Use "Atualizar a base" para incluir no grafo.`);
+  $("#more").addEventListener("change", e => e.target.files.length && upload([...e.target.files]));
+  const drop = $("#drop");
+  ["dragenter", "dragover"].forEach(n => drop.addEventListener(n, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(n => drop.addEventListener(n, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => e.dataTransfer.files.length && upload([...e.dataTransfer.files]));
+  $("#form-text").addEventListener("submit", e => { e.preventDefault();
+    act(() => api("POST", `/spaces/${d.id}/text`, {titulo: $("#t-titulo").value, texto: $("#t-texto").value}), "Texto adicionado como documento."); });
+  $("#compile").addEventListener("click", () => act(() => api("POST", `/spaces/${d.id}/compile`, {})));
+  $("#redo").addEventListener("click", () => confirm("Refazer do zero processa todos os documentos de novo e paga todas as chamadas ao modelo. Continuar?")
+    && act(() => api("POST", `/spaces/${d.id}/compile`, {refazer: true})));
+  document.querySelectorAll("[data-rm]").forEach(b => b.addEventListener("click", () =>
+    confirm(`Remover "${b.dataset.rm}"? O documento sai do grafo na próxima atualização da base.`)
+    && act(() => api("DELETE", `/spaces/${d.id}/files/${encodeURIComponent(b.dataset.rm)}`), "Documento removido. Atualize a base para tirá-lo do grafo.")));
+}
+
+function paneGraph() {
+  const d = state.detail, u = d.ultimo || {};
+  $("#pane").innerHTML = d.tem_grafo ? `<div class="stats" style="margin-bottom:14px">
+      <div class="stat"><b>${u.entidades ?? "—"}</b><span>entidades</span></div><div class="stat"><b>${u.relacoes ?? "—"}</b><span>relações</span></div>
+      <div class="stat"><b>${u.trechos ?? "—"}</b><span>trechos</span></div><div class="stat"><b>${when(u.quando)}</b><span>última compilação</span></div></div>
+    <iframe id="graph-frame" title="Grafo do space ${esc(d.nome)}" sandbox="allow-scripts"></iframe>
+    <p class="small muted">Toque em um nó para ver o trecho do documento que sustenta cada relação.
+      <a href="/ui/spaces/${esc(d.id)}/grafo" target="_blank" rel="noopener">Abrir em outra aba</a></p>`
+    : `<div class="card muted">Este space ainda não tem grafo. Adicione documentos em Fontes e compile.</div>`;
+  // o grafo traz texto dos documentos: entra por srcdoc em um quadro isolado, sem acesso a esta página
+  if (d.tem_grafo) fetch(`/ui/spaces/${d.id}/grafo`).then(r => r.text()).then(html => { const f = $("#graph-frame"); if (f) f.srcdoc = html; });
+}
+
+function paneGateway() {
+  const d = state.detail, url = d.gateway.url, k = state.shownKey;
+  $("#pane").innerHTML = `<div class="card"><h2>Endereço da base</h2>
+    <pre id="gw-url">${esc(url)}</pre>
+    <p class="small muted">Outra plataforma consulta este space por HTTP, com uma chave no cabeçalho <code>Authorization: Bearer</code>.</p>
+    <table><thead><tr><th>Rota</th><th>O que devolve</th></tr></thead><tbody>
+      <tr><td class="mono">GET /search?q=...</td><td>Entidades, relações com o trecho que as sustenta e trechos dos documentos para a consulta</td></tr>
+      <tr><td class="mono">GET /entities/&lt;nome&gt;</td><td>Uma entidade com atributos, relações e fontes</td></tr>
+      <tr><td class="mono">GET /graph</td><td>Todas as entidades e relações, com proveniência</td></tr>
+      <tr><td class="mono">GET /lightrag</td><td>Payload pronto para <code>ainsert_custom_kg</code> do LightRAG</td></tr></tbody></table>
+    <pre>curl -H "Authorization: Bearer SUA_CHAVE" "${esc(url)}/search?q=prazo+de+validade"</pre></div>
+  ${can("dono") ? "" : `<div class="card muted">Só o dono do space vê e emite chaves de acesso.</div>`}
+  <div class="card" ${can("dono") ? "" : "hidden"}><h2>Chaves de acesso</h2>
+    ${k ? `<div class="alert ok"><b>Copie a chave agora: ela não será mostrada de novo.</b><pre id="the-key">${esc(k)}</pre>
+      <button class="btn" id="copy-key">Copiar</button></div>` : ""}
+    <table><thead><tr><th>Rótulo</th><th>Começa com</th><th>Criada</th><th>Último uso</th><th>Usos</th><th></th></tr></thead><tbody>
+    ${d.chaves.map(c => `<tr><td>${esc(c.rotulo)}</td><td class="mono">${esc(c.prefixo)}…</td><td>${when(c.criada_em)}</td><td>${when(c.ultimo_uso)}</td><td>${c.usos || 0}</td>
+      <td><button class="btn danger" data-revoke="${esc(c.id)}" data-label="${esc(c.rotulo)}">Revogar</button></td></tr>`).join("")
+      || `<tr><td colspan="6" class="muted">Nenhuma chave. Sem chave, ninguém de fora consulta este space.</td></tr>`}
+    </tbody></table>
+    <form id="form-key" class="row" style="margin-top:12px"><input type="text" id="k-rotulo" maxlength="60" placeholder="Quem vai usar (ex.: chatbot do atendimento)" style="max-width:360px" aria-label="Rótulo da chave">
+      <button class="btn primary" type="submit">Gerar chave</button></form></div>`;
+  $("#form-key").addEventListener("submit", async e => { e.preventDefault();
+    try { const r = await api("POST", `/spaces/${d.id}/keys`, {rotulo: $("#k-rotulo").value}); state.shownKey = r.chave; await refresh(); }
+    catch (err) { render({text: err.message}); } });
+  if (k) $("#copy-key").addEventListener("click", async () => { await navigator.clipboard.writeText(k); $("#copy-key").textContent = "Copiada"; });
+  document.querySelectorAll("[data-revoke]").forEach(b => b.addEventListener("click", () =>
+    confirm(`Revogar a chave "${b.dataset.label}"? Quem a usa perde o acesso na hora.`)
+    && act(() => api("DELETE", `/spaces/${d.id}/keys/${b.dataset.revoke}`), "Chave revogada.")));
+}
+
+function paneGovernance() {
+  const d = state.detail, u = d.ultimo || {}, gates = u.portoes || {}, f = u.fusoes || {};
+  const fusions = [...(f.juiz || []), ...(f.portao || []), ...(f.consolidacao || [])];
+  const corr = d.correcoes || {};
+  const corrList = [...(corr.separar || []).map(p => "separar: " + p.join(" | ")), ...(corr.unir || []).map(p => "unir: " + p.join(" | ")),
+    ...(corr.manter || []).map(n => "manter: " + n), ...(corr.descartar || []).map(n => "descartar: " + n)];
+  const detail = a => Object.entries(a).filter(([k]) => !["quando", "acao"].includes(k))
+    .map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(" · ");
+  $("#pane").innerHTML = `<div class="card"><h2>Última compilação</h2>
+    ${u.quando ? `<div class="stats">
+      <div class="stat"><b>${u.chamadas_ao_llm}</b><span>chamadas ao modelo</span></div><div class="stat"><b>${u.segundos}s</b><span>duração</span></div>
+      <div class="stat"><b>${u.falhas_de_llm}</b><span>falhas do modelo</span></div>
+      <div class="stat"><b>${Object.values(u.rejeicoes || {}).reduce((a, b) => a + b, 0)}</b><span>itens rejeitados pela validação</span></div>
+      <div class="stat"><b>${(u.documentos_para_revisao || []).length}</b><span>documentos para revisão</span></div></div>
+      <p class="small muted">Modelo ${esc(u.modelo)} · ${when(u.quando)}. Limites dos portões de qualidade são provisórios.</p>` : `<p class="muted">Ainda não houve compilação.</p>`}
+    ${Object.keys(gates).length ? `<table><thead><tr><th>Documento</th><th>Rejeição</th><th>Relações por trecho</th><th>Entidades sem ligação</th><th>Trechos sem entidade</th><th>Reprovado em</th></tr></thead><tbody>
+      ${Object.entries(gates).map(([doc, g]) => `<tr><td>${esc(doc)}</td><td>${g.taxa_de_rejeicao_pct ?? "—"}%</td><td>${g.relacoes_por_trecho}</td>
+        <td>${g.entidades_sem_ligacao_pct ?? "—"}%</td><td>${g.trechos_sem_entidade_pct}%</td><td>${esc((g.reprovado_em || []).join(", ") || "—")}</td></tr>`).join("")}</tbody></table>` : ""}</div>
+  <div class="grid2">
+    <div class="card"><h2>Fusões de entidades</h2><p class="small muted">Nomes que o sistema tratou como a mesma entidade. Se uma estiver errada, desfaça ao lado e atualize a base.</p>
+      ${fusions.length ? `<table><tbody>${fusions.map(p => `<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">Nenhuma fusão na última compilação.</p>`}</div>
+    <div class="card"><h2>Correções manuais</h2>
+      ${corrList.length ? `<ul class="small">${corrList.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : `<p class="muted small">Nenhuma correção gravada.</p>`}
+      <form id="form-corr" ${can("editor") ? "" : "hidden"}><label for="c-tipo">Tipo</label>
+        <select id="c-tipo"><option value="separar">Separar (nunca fundir A e B)</option><option value="unir">Unir (A e B são a mesma entidade)</option>
+          <option value="manter">Manter (não descartar como palavra comum)</option><option value="descartar">Descartar (tirar do grafo)</option></select>
+        <label for="c-a">Nome A</label><input type="text" id="c-a" required><label for="c-b" id="c-b-l">Nome B</label><input type="text" id="c-b">
+        <div class="row" style="margin-top:10px"><button class="btn" type="submit">Gravar correção</button></div>
+        <p class="small muted">A correção vale a partir da próxima atualização da base.</p></form></div></div>
+  ${can("dono") ? `<div class="card"><h2>Membros do space</h2>
+    <p class="small muted">Leitor vê o space. Editor também envia e remove documentos, atualiza a base e grava correções. Dono também cuida das chaves, dos membros e pode excluir o space. Administradores têm papel de dono em todos os spaces.</p>
+    <table><thead><tr><th>Usuário</th><th>Nome</th><th>Papel</th><th></th></tr></thead><tbody>
+    ${d.membros.map(m => `<tr><td class="mono">${esc(m.usuario)}</td><td>${esc(m.nome)}</td><td>${esc(m.papel)}</td>
+      <td><button class="btn danger" data-unmember="${esc(m.usuario)}">Tirar</button></td></tr>`).join("") || `<tr><td colspan="4" class="muted">Nenhum membro além dos administradores.</td></tr>`}
+    </tbody></table>
+    <form id="form-member" class="row" style="margin-top:12px"><input type="text" id="m-usuario" required placeholder="usuário" style="max-width:240px" aria-label="Usuário">
+      <select id="m-papel" style="max-width:160px" aria-label="Papel"><option value="leitor">leitor</option><option value="editor">editor</option><option value="dono">dono</option></select>
+      <button class="btn" type="submit">Definir papel</button></form></div>` : ""}
+  <div class="card"><h2>Trilha de auditoria</h2><p class="small muted">Tudo o que foi feito neste space, do mais recente para o mais antigo (até 200 registros).</p>
+    <table><thead><tr><th>Quando</th><th>Ação</th><th>Detalhes</th></tr></thead><tbody>
+    ${d.auditoria.map(a => `<tr><td style="white-space:nowrap">${when(a.quando)}</td><td>${esc(a.acao)}</td><td class="small">${esc(detail(a))}</td></tr>`).join("")}
+    </tbody></table></div>`;
+  if ($("#form-member")) {
+    $("#form-member").addEventListener("submit", e => { e.preventDefault();
+      act(() => api("POST", `/spaces/${d.id}/members`, {usuario: $("#m-usuario").value, papel: $("#m-papel").value}), "Papel definido."); });
+    document.querySelectorAll("[data-unmember]").forEach(b => b.addEventListener("click", () =>
+      confirm(`Tirar "${b.dataset.unmember}" deste space?`) && act(() => api("DELETE", `/spaces/${d.id}/members/${encodeURIComponent(b.dataset.unmember)}`), "Membro retirado.")));
+  }
+  const pair = () => ["separar", "unir"].includes($("#c-tipo").value);
+  const sync = () => { $("#c-b").hidden = $("#c-b-l").hidden = !pair(); $("#c-b").required = pair(); };
+  $("#c-tipo").addEventListener("change", sync); sync();
+  $("#form-corr").addEventListener("submit", e => { e.preventDefault();
+    act(() => api("POST", `/spaces/${d.id}/corrections`, {tipo: $("#c-tipo").value, nomes: pair() ? [$("#c-a").value, $("#c-b").value] : [$("#c-a").value]}),
+      "Correção gravada. Atualize a base em Fontes para aplicá-la."); });
+}
+
+function renderMe() {
+  const u = state.user;
+  $("#new-space").hidden = !u; $("#spaces").hidden = !u; $("#env").hidden = !u;
+  $("#me").innerHTML = u ? `<b>${esc(u.nome)}</b><div class="muted mono">${esc(u.usuario)}${u.admin ? " · administrador" : ""}</div>
+    <div class="row" style="margin-top:8px">${u.admin ? `<button class="btn" id="go-users">Usuários</button>` : ""}
+      <button class="btn" id="go-pass">Trocar senha</button><button class="btn" id="go-out">Sair</button></div>` : "";
+  if (!u) return;
+  $("#go-out").addEventListener("click", async () => { await api("POST", "/logout", {}); state.user = null; state.current = null; clearInterval(state.timer); renderLogin(); });
+  $("#go-pass").addEventListener("click", () => { clearInterval(state.timer); renderPassword(); });
+  if (u.admin) $("#go-users").addEventListener("click", () => { clearInterval(state.timer); renderUsers(); });
+}
+async function enter() { renderMe(); await loadSpaces(); state.spaces.length ? openSpace(state.spaces[0].id) : renderNew(); }
+
+const passInput = (id, auto, min) => `<input type="password" id="${id}" autocomplete="${auto}" required ${min ? `minlength="${state.minPass}"` : ""} style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px">`;
+function renderLogin(note, error) {
+  renderMe();
+  $("#main").innerHTML = `<h1>Entrar</h1><div class="card" style="max-width:420px"><form id="form-login">
+    ${note ? `<div class="alert warn">${esc(note)}</div>` : ""}
+    <label for="l-usuario">Usuário</label><input type="text" id="l-usuario" autocomplete="username" required>
+    <label for="l-senha">Senha</label>${passInput("l-senha", "current-password")}
+    ${error ? `<div class="alert">${esc(error)}</div>` : ""}
+    <div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Entrar</button></div></form></div>`;
+  $("#form-login").addEventListener("submit", async e => { e.preventDefault();
+    try { state.user = (await api("POST", "/login", {usuario: $("#l-usuario").value, senha: $("#l-senha").value})).usuario; await enter(); }
+    catch (err) { renderLogin(null, err.message); } });
+  $("#l-usuario").focus();
+}
+function renderSetup(error) {
+  renderMe();
+  $("#main").innerHTML = `<h1>Primeiro acesso</h1>
+  <p class="muted">Este gateway ainda não tem usuários. Crie o administrador: ele cria os outros usuários e tem acesso a todos os spaces.</p>
+  <div class="card" style="max-width:420px"><form id="form-setup">
+    <label for="s-usuario">Usuário</label><input type="text" id="s-usuario" autocomplete="username" required placeholder="ex.: ana.silva">
+    <label for="s-nome">Nome</label><input type="text" id="s-nome" autocomplete="name">
+    <label for="s-senha">Senha (ao menos ${state.minPass} caracteres)</label>${passInput("s-senha", "new-password", true)}
+    ${error ? `<div class="alert">${esc(error)}</div>` : ""}
+    <div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Criar administrador</button></div></form></div>`;
+  $("#form-setup").addEventListener("submit", async e => { e.preventDefault();
+    try { state.user = (await api("POST", "/setup", {usuario: $("#s-usuario").value, nome: $("#s-nome").value, senha: $("#s-senha").value})).usuario; await enter(); }
+    catch (err) { renderSetup(err.message); } });
+}
+function renderPassword(flash) {
+  state.current = null; loadSpaces();
+  $("#main").innerHTML = `<h1>Trocar senha</h1><div class="card" style="max-width:420px"><form id="form-pass">
+    <label for="p-atual">Senha atual</label>${passInput("p-atual", "current-password")}
+    <label for="p-nova">Senha nova (ao menos ${state.minPass} caracteres)</label>${passInput("p-nova", "new-password", true)}
+    ${flash ? `<div class="alert ${flash.ok ? "ok" : ""}">${esc(flash.text)}</div>` : ""}
+    <div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Trocar senha</button></div></form></div>`;
+  $("#form-pass").addEventListener("submit", async e => { e.preventDefault();
+    try { await api("POST", "/password", {atual: $("#p-atual").value, nova: $("#p-nova").value}); renderPassword({ok: true, text: "Senha trocada. As outras sessões deste usuário foram encerradas."}); }
+    catch (err) { renderPassword({text: err.message}); } });
+}
+async function renderUsers(flash) {
+  state.current = null; loadSpaces();
+  let users = [];
+  try { users = (await api("GET", "/users")).usuarios; } catch (err) { flash = {text: err.message}; }
+  $("#main").innerHTML = `<h1>Usuários</h1>
+  <p class="muted">Quem pode entrar neste gateway. O acesso a cada space é dado na aba Governança do próprio space.</p>
+  ${flash ? `<div class="alert ${flash.ok ? "ok" : ""}">${esc(flash.text)}</div>` : ""}
+  <div class="card"><table><thead><tr><th>Usuário</th><th>Nome</th><th>Tipo</th><th>Criado em</th><th></th></tr></thead><tbody>
+    ${users.map(u => `<tr><td class="mono">${esc(u.usuario)}</td><td>${esc(u.nome)}</td><td>${u.admin ? "administrador" : "usuário"}</td><td>${when(u.criado_em)}</td>
+      <td>${u.usuario === state.user.usuario ? "" : `<button class="btn danger" data-del-user="${esc(u.usuario)}">Excluir</button>`}</td></tr>`).join("")}
+  </tbody></table></div>
+  <div class="card" style="max-width:480px"><h2>Novo usuário</h2><form id="form-user">
+    <label for="u-usuario">Usuário</label><input type="text" id="u-usuario" required autocomplete="off">
+    <label for="u-nome">Nome</label><input type="text" id="u-nome" autocomplete="off">
+    <label for="u-senha">Senha inicial (ao menos ${state.minPass} caracteres)</label>${passInput("u-senha", "new-password", true)}
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="u-admin"> Administrador</label>
+    <p class="small muted">Passe a senha inicial por um canal seguro e peça para a pessoa trocá-la no primeiro acesso.</p>
+    <div class="row"><button class="btn primary" type="submit">Criar usuário</button></div></form></div>`;
+  $("#form-user").addEventListener("submit", async e => { e.preventDefault();
+    try { await api("POST", "/users", {usuario: $("#u-usuario").value, nome: $("#u-nome").value, senha: $("#u-senha").value, admin: $("#u-admin").checked});
+      renderUsers({ok: true, text: "Usuário criado."}); } catch (err) { renderUsers({text: err.message}); } });
+  document.querySelectorAll("[data-del-user]").forEach(b => b.addEventListener("click", async () => {
+    if (!confirm(`Excluir o usuário "${b.dataset.delUser}"? Ele perde o acesso a todos os spaces.`)) return;
+    try { await api("DELETE", "/users/" + encodeURIComponent(b.dataset.delUser)); renderUsers({ok: true, text: "Usuário excluído."}); } catch (err) { renderUsers({text: err.message}); } }));
+}
+
+fetch("/ui/api/session").then(r => r.json()).then(s => { state.user = s.usuario; state.minPass = s.senha_minima || 10;
+  return !s.configurado ? renderSetup() : s.usuario ? enter() : renderLogin(); })
+  .catch(err => { $("#main").innerHTML = `<div class="alert">${esc(err.message)}</div>`; });
+</script>
+</body>
+</html>

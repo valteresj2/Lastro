@@ -78,6 +78,8 @@ def main() -> None:
     ap.add_argument("--perfil", default="auto",
                     help="auto (o roteador escolhe por documento), generico, ou o id de um perfil de perfis/")
     ap.add_argument("--visao", action="store_true", help="lê gráficos e diagramas com um modelo multimodal")
+    ap.add_argument("--sem-laco", action="store_true",
+                    help="não volta ao modelo para as entidades que ficaram sem ligação")
     ap.add_argument("--refazer", action="store_true", help="ignora o estado gravado e processa tudo de novo")
     ap.add_argument("--remover", action="append", default=[], metavar="DOCUMENTO", help="tira um documento da base")
     ap.add_argument("--separar", nargs=2, action="append", default=[], metavar=("A", "B"),
@@ -105,7 +107,8 @@ def main() -> None:
               if args.visao else None)
     t0 = time.time()
     try:
-        extra = {} if args.classico else {"llm_mencoes": cheap, "refazer": args.refazer, "remover": args.remover}
+        extra = {} if args.classico else {"llm_mencoes": cheap, "refazer": args.refazer, "remover": args.remover,
+                                              "laco": 0.0 if args.sem_laco else 0.2}
         kb = compilar(args.caminhos, llm=llm, saida=out, modo="classico" if args.classico else "registro",
                       perfil=args.perfil, consolidar=not args.sem_juiz, visao=vision,
                       workers=int(os.environ.get("OPENROUTER_WORKERS", "8")), **extra)
@@ -136,7 +139,8 @@ def main() -> None:
     for e in r.get("erros_de_llm", [])[:5]:
         print("erro:", e)
     for k in ("ingestao", "perfis", "predicados", "chamadas_ao_llm_por_passo", "reaproveitado_do_estado", "registro",
-              "como_as_relacoes_foram_resolvidas", "figuras", "ordem_das_paginas"):
+              "como_as_relacoes_foram_resolvidas", "laco_de_cobertura", "portoes", "documentos_para_revisao",
+              "figuras", "ordem_das_paginas"):
         if r.get(k):
             print(f"{k:26s} {json.dumps(r[k], ensure_ascii=False)[:900]}")
     c = r.get("consolidacao") or {}

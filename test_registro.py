@@ -55,7 +55,7 @@ def fake_llm(prompt: str) -> str:
                  "casa": ("mesma", code["casa"])}
         return json.dumps({"itens": [{"n": int(n), "classe": kinds[w][0], "id": kinds[w][1]}
                                      for n, w in re.findall(r"^(\d+)\. (\w+) \(", prompt, flags=re.M)]})
-    if "festa" in text:
+    if "festa" in text or prompt.startswith("Releia o trecho"):  # o laço de cobertura não acha nada aqui
         return '{"relations": [], "attributes": []}'
     if "baile" in text:
         ids = dict((name, rid) for rid, name in re.findall(r"^(E\w{6}) \| (\w+)", prompt, flags=re.M))

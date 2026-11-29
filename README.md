@@ -122,6 +122,65 @@ O que fica na pasta de saída:
 | `registro.json` | O estado da base: registro de entidades, decisões já tomadas, correções manuais e o que cada documento rendeu |
 | `cache_llm.json` | Respostas do modelo: rodar de novo não repete chamadas já pagas |
 
+## Gateway: página de governança e API de consulta
+
+`lastro_gateway.py` sobe uma página para administrar bases de conhecimento e uma API para outras
+plataformas consultarem cada base. Só usa a biblioteca padrão.
+
+    $env:OPENROUTER_API_KEY = "sk-or-..."
+    python lastro_gateway.py                  # http://127.0.0.1:8765
+
+- **Space:** uma base com nome. Guarda os documentos, o grafo, o histórico e as chaves de acesso, em
+  `spaces/<id>/`.
+- **Fontes:** arquivos (arrastar ou escolher) e texto colado. Ao criar o space já com documentos, a
+  base é compilada e o grafo é gerado. "Atualizar a base" processa só o que é novo ou mudou; remover
+  um documento o tira do grafo na atualização seguinte.
+- **Grafo:** a página interativa do space, com o trecho que sustenta cada relação.
+- **Gateway:** o endereço do space e as chaves. A chave aparece uma vez e só o hash fica em disco;
+  cada chave tem rótulo, contagem de uso e pode ser revogada.
+- **Governança:** resultado da última compilação, portões de qualidade por documento, fusões de
+  entidades, correções manuais e a trilha de auditoria (quem enviou o quê, cada compilação, cada
+  chave, cada consulta).
+
+Consulta de outra plataforma:
+
+    curl -H "Authorization: Bearer SUA_CHAVE" "http://127.0.0.1:8765/v1/spaces/<id>/search?q=prazo+de+validade"
+
+| Rota (`/v1/spaces/<id>`) | Devolve |
+|---|---|
+| `GET /search?q=...&limit=8` | Entidades, relações com o trecho e o documento de origem, e trechos |
+| `GET /entities/<nome>` | Uma entidade com atributos, relações e fontes |
+| `GET /graph` | Todas as entidades e relações, com proveniência |
+| `GET /lightrag` | Payload para `ainsert_custom_kg` do LightRAG |
+
+**Login e papéis.** O primeiro acesso à página cria o administrador; ele cria os outros usuários. Em
+cada space, um usuário é:
+
+| Papel | Pode |
+|---|---|
+| leitor | Ver documentos, grafo, resultado das compilações e trilha de auditoria |
+| editor | O mesmo, mais enviar e remover documentos, atualizar a base e gravar correções |
+| dono | O mesmo, mais emitir e revogar chaves, definir os membros e excluir o space |
+
+Quem cria um space vira dono dele. O administrador tem papel de dono em todos e é o único que
+gerencia usuários. Quem não é membro de um space não o vê. A senha fica gravada como hash scrypt com
+sal; a sessão é um cookie `HttpOnly` e `SameSite=Strict` que dura 12 horas; cinco senhas erradas
+travam o usuário por um minuto; trocar a senha encerra as outras sessões; e a trilha de auditoria
+registra o usuário de cada ação.
+
+Limites desta versão:
+
+- O servidor fala HTTP puro e escuta só em `127.0.0.1`. Para expor na rede, ponha na frente um proxy
+  com HTTPS que envie `X-Forwarded-Proto: https` (o cookie passa a ser `Secure`). Sem HTTPS, senha e
+  sessão trafegam em claro.
+- As sessões ficam em memória: reiniciar o servidor desconecta todo mundo.
+- Não há recuperação de senha por e-mail, segundo fator nem login por provedor externo (SSO). Quem
+  esquece a senha pede ao administrador uma nova; se o único administrador esquecer a dele, é
+  preciso apagar `spaces/_sistema/usuarios.json` e refazer o primeiro acesso.
+- Até o primeiro acesso ser feito, qualquer pessoa que alcance a página pode criar o administrador.
+- As chaves da API não têm validade, escopo por rota nem limite de requisições.
+- A busca é por palavras, sem embeddings. Os únicos canais de entrada são arquivo e texto colado.
+
 ## Uso em Python
 
 Qualquer função `prompt -> texto` serve como LLM. `openai_compatible_llm` cobre os serviços com API
@@ -167,6 +226,13 @@ Com `saida`, a base guarda em `registro.json` o que já foi feito, e a compilaç
   Só os trechos que apontavam para a entidade desfeita são extraídos de novo. As outras correções
   são `unir`, `manter` (não descartar como palavra comum) e `descartar`. Correção manual vale mais
   que qualquer decisão do modelo e sobrevive a `refazer=True`.
+- **Laço de cobertura.** Entidade que ficou sem nenhuma ligação volta ao modelo, com a pergunta
+  dirigida a ela, nos trechos em que foi citada. O teto é 20% das chamadas do documento
+  (`laco=0.2`; `laco=0` ou `--sem-laco` desliga). O resultado fica em
+  `kb.report["laco_de_cobertura"]`.
+- **Portões de qualidade.** `kb.report["portoes"]` traz, por documento, taxa de rejeição, relações
+  por trecho, entidades sem ligação e trechos sem entidade; o que não passa vai para
+  `kb.report["documentos_para_revisao"]`. Os limites são provisórios.
 - **Modelo mais barato na coleta de menções:** `compilar(..., llm_mencoes=outro_llm)`. É o passo com
   mais chamadas e o mais simples.
 
@@ -310,14 +376,16 @@ esperadas e perguntas, cada item com um trecho literal do documento.
 - Figuras no caminho do registro foram testadas só com um modelo de visão simulado, e o modo estrito
   (`vision_requires_confirmation`) existe apenas no modo clássico.
 - O modelo mais barato para a coleta de menções é uma opção; nenhum foi comparado.
+- O laço de cobertura não foi medido com um modelo real: não se sabe quantas entidades ele liga nem
+  a precisão das relações que acrescenta. Os limites dos portões não foram calibrados.
 - Os gabaritos não foram revisados por uma pessoa, e falta medir um manual técnico e um contrato reais.
 
 ## Roteiro
 
 `docs/projeto_extracao_por_perfis.md` descreve o projeto em seis fases. Estão feitas a fase 0
 (gabarito e medição), a fase 1 (registro de entidades), a fase 2 (perfis e roteador) e a fase 4
-(modo incremental e estado entre execuções). Falta a fase 3, portões de qualidade com laço de
-cobertura.
+(modo incremental e estado entre execuções). A fase 3, portões de qualidade com laço de cobertura,
+está implementada e testada com LLM simulado, mas ainda não foi medida com um modelo real.
 
 ## Arquivos
 
@@ -326,6 +394,7 @@ cobertura.
 | `kg_compiler.py` | Parsers, extração trecho a trecho, validação, resolução de entidades e adaptadores de saída |
 | `kg_registry.py` | Extração com registro de entidades (menções, registro, extração com a fatia do registro) |
 | `lastro.py` | A entrada única: `compilar`, `corrigir` e `exportar` |
+| `lastro_gateway.py`, `gateway_ui.html`, `test_gateway.py` | Gateway: página de governança dos spaces, API de consulta com chave e os testes dela |
 | `kg_estado.py` | O estado da base entre execuções: decisões, correções manuais e o que cada documento rendeu |
 | `kg_perfis.py`, `perfis/` | Perfis de extração por tipo de documento e o roteador que escolhe um para cada arquivo |
 | `corpus_fase2/` | Manual técnico e contrato sintéticos usados para medir os perfis |

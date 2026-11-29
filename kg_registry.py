@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import hashlib
 import inspect
+import math
 import re
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -127,6 +128,49 @@ Contexto (documento › seções): {context}
 Trecho:
 \"\"\"{text}\"\"\"
 """
+
+
+FOCUS_PROMPT = """Releia o trecho de documento abaixo procurando só relações e fatos das entidades-alvo. Elas foram
+encontradas no documento, mas ficaram sem nenhuma ligação com as outras.
+
+Entidades-alvo (id | nome):
+{targets}
+
+Registro (id | nome | tipo | quem é):
+{registry}
+
+Regras:
+- Use somente o que está escrito no trecho. Cada relação precisa ter uma entidade-alvo em uma ponta e
+  outra entidade do registro na outra.
+- Cada ponta é {{"mencao": "...", "id": "..."}}: "mencao" é o texto do trecho que cita a entidade,
+  copiado literalmente; "id" é o id dela no registro.
+{predicates}- "evidence": citação literal e curta do trecho que sustenta a relação.
+- "attributes": fatos pontuais de uma entidade-alvo (quantias, datas, cargos, prazos), com "value"
+  copiado literalmente do trecho.
+- Se o trecho só cita a entidade-alvo, sem dizer como ela se liga a outra, devolva listas vazias.
+  Não force uma relação. Responda apenas com JSON:
+{{"relations":[{{"source":{{"mencao":"","id":""}},"target":{{"mencao":"","id":""}},"predicate":"",
+               "description":"","evidence":"","confidence":0.0}}],
+  "attributes":[{{"entity":{{"mencao":"","id":""}},"name":"","value":"","evidence":""}}]}}
+
+Contexto (documento › seções): {context}
+Trecho:
+\"\"\"{text}\"\"\"
+"""
+
+# Limites provisórios dos portões de qualidade: ainda não foram calibrados com os gabaritos.
+GATES = {"taxa_de_rejeicao_pct": ("max", 40.0), "relacoes_por_trecho": ("min", 0.5),
+         "entidades_sem_ligacao_pct": ("max", 25.0), "trechos_sem_entidade_pct": ("max", 30.0)}
+
+
+def quality_gates(metrics: dict[str, float | None], limits: dict | None = None) -> list[str]:
+    """Nomes dos portões que o documento não passa."""
+    failed = []
+    for name, (kind, limit) in (limits or GATES).items():
+        value = metrics.get(name)
+        if value is not None and (value > limit if kind == "max" else value < limit):
+            failed.append(name)
+    return failed
 
 
 PREDICATE_PROMPT = """Relações extraídas de documentos saíram com nomes de predicado variados. Para cada predicado
@@ -746,7 +790,8 @@ def build_with_registry(paths: Iterable[str | Path], llm: Callable[[str], str], 
                         vision: Callable[[bytes, str], str] | None = None, ocr_lang: str | None = None,
                         llm_mentions: Callable[[str], str] | None = None, reuse: bool = True,
                         remove: Iterable[str] = (), normalize: bool = True,
-                        judge: Callable[[dict, dict], bool] | None = None) -> KnowledgeBase:
+                        judge: Callable[[dict, dict], bool] | None = None,
+                        coverage_budget: float = 0.2, gates: dict | None = None) -> KnowledgeBase:
     """Compila os arquivos em uma KnowledgeBase usando coleta de menções, registro e extração.
 
     registry_path: arquivo de estado (ver kg_estado). Com ele, documento que não mudou não volta ao
@@ -760,6 +805,10 @@ def build_with_registry(paths: Iterable[str | Path], llm: Callable[[str], str], 
     remove       : nomes de documentos a tirar da base.
     normalize    : traz os predicados para o vocabulário do perfil.
     judge        : juiz da consolidação final (kg_consolidate.llm_judge); None não consolida.
+    coverage_budget: laço de cobertura. Entidade que ficou sem ligação volta ao LLM, com a pergunta
+                   dirigida a ela, nos trechos em que foi citada. O valor é o teto de chamadas a
+                   mais por documento, como fração das chamadas dele (0 desliga).
+    gates        : limites dos portões de qualidade por documento (padrão: GATES).
     """
     state = load_state(registry_path)
     if not reuse:
@@ -905,9 +954,11 @@ def build_with_registry(paths: Iterable[str | Path], llm: Callable[[str], str], 
                                    "chunk_id": c.id, "evidence": where, "method": method})
 
     merged: dict[tuple[str, str, str], Relation] = {}
-    n_raw = 0
-    for chunk in chunks:
-        data, id_map = answers.get(chunk.id), id_maps.get(chunk.id, {})
+    per_doc: dict[str, Counter] = defaultdict(Counter)           # relações brutas e aceitas, por documento
+
+    def absorb(chunk: Chunk, data: dict | None, id_map: dict, targets: set | None = None) -> None:
+        """Valida uma resposta da extração e junta ao grafo. Com `targets` (laço de cobertura), só
+        entra o que tem uma das entidades-alvo em uma ponta."""
         flat = _flat(chunk.text)
         page = chunk.pages[0] if chunk.pages else None
         rename = renamed.get(profile_of[chunk.doc].id, {})
@@ -915,10 +966,13 @@ def build_with_registry(paths: Iterable[str | Path], llm: Callable[[str], str], 
         for r in _as_list((data or {}).get("relations")):
             if not isinstance(r, dict):
                 continue
-            n_raw += 1
+            per_doc[chunk.doc]["brutas"] += 1
             s, t = resolve(r.get("source"), id_map, flat), resolve(r.get("target"), id_map, flat)
             ev, pred = str(r.get("evidence") or "").strip(), _slug(str(r.get("predicate") or ""))
             if s is None or t is None:
+                continue
+            if targets is not None and s[0] not in targets and t[0] not in targets:
+                rejected["relacao_fora_do_alvo"] += 1
                 continue
             if s[0] == t[0]:
                 rejected["relacao_auto_referente"] += 1
@@ -935,6 +989,8 @@ def build_with_registry(paths: Iterable[str | Path], llm: Callable[[str], str], 
                 rejected["relacao_baixa_confianca"] += 1
                 continue
             how["relacao_por_descricao" if by_registry else "relacao_por_nome"] += 1
+            how["relacao_pelo_laco_de_cobertura"] += targets is not None
+            per_doc[chunk.doc]["aceitas"] += 1
             if pred in rename:
                 how["predicado_normalizado"] += 1
                 pred = rename[pred]
@@ -955,12 +1011,16 @@ def build_with_registry(paths: Iterable[str | Path], llm: Callable[[str], str], 
             if who is None or not value or _flat(value) not in flat:
                 rejected["atributo_fora_da_fonte"] += who is not None
                 continue
-            if who[0] in entities:
+            if who[0] in entities and (targets is None or who[0] in targets):
                 entities[who[0]].attributes.append({
                     "name": name, "value": value, "doc": chunk.doc, "page": page, "chunk_id": chunk.id,
                     "evidence": str(a.get("evidence") or "").strip() or value,
                     "method": "vision" if seen_by_model else "registry" if who[2] else "llm"})
 
+    for chunk in chunks:
+        absorb(chunk, answers.get(chunk.id), id_maps.get(chunk.id, {}))
+
+    n_structured = 0
     for c in figures:                                            # a figura mostra as entidades que cita
         owner = key_to_id.get(reg_key(c.caption)) if c.caption else None
         if owner is None:
@@ -972,7 +1032,7 @@ def build_with_registry(paths: Iterable[str | Path], llm: Callable[[str], str], 
                                                     f"{where}, texto da figura", c, "structure"))
 
     for r in table_relations + figure_relations:                 # células e setas: as duas pontas pelo nome
-        n_raw += 1
+        n_structured += 1
         from_figure = r.chunk.kind == "figure"
         s, t = key_to_id.get(reg_key(r.src)), key_to_id.get(reg_key(r.tgt))
         if s is None or t is None:
@@ -993,6 +1053,61 @@ def build_with_registry(paths: Iterable[str | Path], llm: Callable[[str], str], 
         rel.provenance.append(Provenance(r.chunk.id, r.chunk.doc, r.chunk.pages[0] if r.chunk.pages else None,
                                          r.evidence, method))
 
+    # laço de cobertura: entidade do registro que ficou sem nenhuma ligação volta ao LLM nos trechos em
+    # que foi citada, com a pergunta dirigida a ela. Orçamento por documento: uma fração das chamadas.
+    def unlinked() -> list[str]:
+        names = {x for r in merged.values() for x in (r.src, r.tgt)}
+        return [rid for rid, e in entities.items() if e.name not in names and not e.attributes]
+
+    orphans = set(unlinked())
+    loop = {"sem_ligacao_antes": len(orphans), "alvos": 0, "chamadas": 0, "reaproveitadas": 0}
+    cited: dict[str, set] = defaultdict(set)                     # trecho -> órfãs citadas nele
+    for m in text_mentions:
+        rid = key_to_id.get(reg_key(m["nome"]))
+        if rid in orphans:
+            cited[m["chunk"].id].add(rid)
+    plan: list[tuple[Chunk, list[str]]] = []
+    spent: Counter = Counter()
+    times: Counter = Counter()                                   # cada órfã é perguntada em até 2 trechos
+    n_text = Counter(c.doc for c in chunks)
+    for c in sorted((c for c in chunks if cited.get(c.id)), key=lambda c: (-len(cited[c.id]), c.doc, c.order)):
+        targets = sorted(rid for rid in cited[c.id] if times[rid] < 2)
+        if not targets or coverage_budget <= 0 or spent[c.doc] >= math.ceil(coverage_budget * 2 * n_text[c.doc]):
+            continue
+        spent[c.doc] += 1
+        times.update(targets)
+        plan.append((c, targets))
+    loop["alvos"] = len(times)
+    todo_loop = []
+    for c, targets in plan:
+        rec = records[c.doc].setdefault("laco", {})
+        old = rec.get(c.id)
+        target_keys = sorted(k for rid in targets for k in registry[rid].keys)
+        if old and old.get("alvos") == target_keys and old.get("sig") == text_hash(FOCUS_PROMPT, profile_of[c.doc].signature()):
+            now = {rid: {key_to_id[k] for k in keys if k in key_to_id} for rid, keys in old["oferecidos"].items()}
+            if all(len(v) <= 1 for v in now.values()):
+                absorb(c, old["resposta"], {rid: next(iter(v), None) for rid, v in now.items()}, set(targets))
+                loop["reaproveitadas"] += 1
+                continue
+        todo_loop.append((c, targets, target_keys))
+    slices = [list(dict.fromkeys(targets + registry_slice(c, registry, top))) for c, targets, _ in todo_loop]
+    prompts = [FOCUS_PROMPT.format(targets="\n".join(f"{rid} | {registry[rid].name}" for rid in targets),
+                                   registry=_slice_text(ids, registry), predicates=profile_of[c.doc].predicate_rule(),
+                                   context=c.context, text=c.text)
+               for (c, targets, _), ids in zip(todo_loop, slices)]
+    for (c, targets, target_keys), ids, data in zip(todo_loop, slices, ask.many(prompts, "laco_de_cobertura")):
+        loop["chamadas"] += 1
+        if data is not None:
+            records[c.doc]["laco"][c.id] = {"alvos": target_keys, "resposta": data,
+                                            "sig": text_hash(FOCUS_PROMPT, profile_of[c.doc].signature()),
+                                            "oferecidos": {rid: registry[rid].keys for rid in ids}}
+        absorb(c, data, {rid: rid for rid in ids}, set(targets))
+    for doc in docs:                                             # resposta do laço de um trecho que saiu do plano
+        planned = {c.id for c, _ in plan if c.doc == doc}
+        records[doc]["laco"] = {k: v for k, v in records[doc].get("laco", {}).items() if k in planned}
+    loop["sem_ligacao_depois"] = len(unlinked())
+    loop["entidades_ligadas"] = len(orphans) - len(orphans & set(unlinked()))
+
     relations = list(merged.values())
     linked = {r.src for r in relations} | {r.tgt for r in relations}
     kept = {e.name: e for e in entities.values()
@@ -1001,8 +1116,29 @@ def build_with_registry(paths: Iterable[str | Path], llm: Callable[[str], str], 
             or _is_proper(e.name)}
     kb = KnowledgeBase(all_chunks, kept, relations, Schema(entity_types=list(TOP_TYPES)), {})
     kb.report = quality_report(kb, rejected, sum(len(e.names) - 1 for e in registry.values()),
-                               len(mentions), n_raw, ingest["ignorados"], ask.failures)
-    steps = ("roteador", "mencoes", "juiz_do_registro", "portao_do_registro", "resumos", "extracao", "predicados")
+                               len(mentions), sum(d["brutas"] for d in per_doc.values()) + n_structured,
+                               ingest["ignorados"], ask.failures)
+    steps = ("roteador", "mencoes", "juiz_do_registro", "portao_do_registro", "resumos", "extracao", "predicados",
+             "laco_de_cobertura")
+    reused["laco_de_cobertura"] = loop["reaproveitadas"]
+    # portões de qualidade, por documento
+    with_mention = {m["chunk"].id for m in text_mentions if key_to_id.get(reg_key(m["nome"]))}
+    in_doc: dict[str, set] = defaultdict(set)
+    for e in entities.values():
+        for p in e.provenance:
+            in_doc[p.doc].add(e.name)
+    gate_report: dict[str, dict] = {}
+    for doc in docs:
+        texts = [c for c in chunks if c.doc == doc]
+        if not texts:
+            continue
+        raw, ok = per_doc[doc]["brutas"], per_doc[doc]["aceitas"]
+        metrics = {"taxa_de_rejeicao_pct": round(100 * (raw - ok) / raw, 1) if raw else None,
+                   "relacoes_por_trecho": round(ok / len(texts), 2),
+                   "entidades_sem_ligacao_pct": round(100 * len(in_doc[doc] - linked) / len(in_doc[doc]), 1)
+                   if in_doc[doc] else None,
+                   "trechos_sem_entidade_pct": round(100 * sum(c.id not in with_mention for c in texts) / len(texts), 1)}
+        gate_report[doc] = {**metrics, "reprovado_em": quality_gates(metrics, gates)}
     reused.update(log["reaproveitado"])
     notes = {key: [f"{doc} {x}" for doc in docs for x in records[doc]["notas"][src]]
              for key, src in (("trechos_ilegiveis", "ilegiveis"), ("linhas_de_borda_removidas", "bordas"),
@@ -1011,6 +1147,9 @@ def build_with_registry(paths: Iterable[str | Path], llm: Callable[[str], str], 
         "extrator_de_texto": "kg_registry (menções, registro, extração)",
         "chamadas_ao_llm_por_passo": {s: ask.steps[s] for s in steps},
         "reaproveitado_do_estado": {s: reused[s] for s in steps if s != "predicados"},
+        "laco_de_cobertura": loop,
+        "portoes": gate_report,
+        "documentos_para_revisao": sorted(d for d, g in gate_report.items() if g["reprovado_em"]),
         "ingestao": {k: v for k, v in ingest.items() if v},
         "registro": {"entradas": len(registry), "entidades_mantidas": len(kept),
                      "entidades_descartadas_sem_relacao": len(entities) - len(kept),

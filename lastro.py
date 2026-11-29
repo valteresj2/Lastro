@@ -32,7 +32,8 @@ def compilar(caminhos: Iterable[str | Path], llm: Callable[[str], str] | None = 
              saida: str | Path | None = None, modo: str | None = None, perfil: str = "auto",
              consolidar: bool = True, visao: Callable[[bytes, str], str] | None = None,
              llm_mencoes: Callable[[str], str] | None = None, refazer: bool = False,
-             remover: Iterable[str] = (), workers: int = 8, lang: str = "pt", **opcoes) -> KnowledgeBase:
+             remover: Iterable[str] = (), laco: float = 0.2, workers: int = 8, lang: str = "pt",
+             **opcoes) -> KnowledgeBase:
     """Compila arquivos (PDF, DOCX, XLSX, CSV, TXT, MD, imagens) em uma KnowledgeBase.
 
     saida      : pasta da base. Com ela, o estado fica em <saida>/registro.json e a compilação é
@@ -44,6 +45,8 @@ def compilar(caminhos: Iterable[str | Path], llm: Callable[[str], str] | None = 
     llm_mencoes: modelo mais barato só para a coleta de menções.
     refazer    : ignora o estado gravado (as correções manuais continuam valendo).
     remover    : nomes de documentos a tirar da base.
+    laco       : laço de cobertura. Entidade que ficou sem ligação volta ao LLM com a pergunta dirigida
+                 a ela; o valor é o teto de chamadas a mais, como fração das do documento (0 desliga).
     """
     modo = modo or ("registro" if llm else "offline")
     if modo not in ("registro", "classico", "offline"):
@@ -58,7 +61,7 @@ def compilar(caminhos: Iterable[str | Path], llm: Callable[[str], str] | None = 
         return build_with_registry(caminhos, llm, workers=workers, profile=perfil, vision=visao,
                                    registry_path=Path(saida) / STATE_FILE if saida else None,
                                    llm_mentions=llm_mencoes, reuse=not refazer, remove=remover, judge=judge,
-                                   **opcoes)
+                                   coverage_budget=laco, **opcoes)
     return build_knowledge_base(caminhos, llm=llm if modo == "classico" else None, lang=lang, llm_workers=workers,
                                 judge=judge if modo == "classico" else None, vision=visao, **opcoes)
 

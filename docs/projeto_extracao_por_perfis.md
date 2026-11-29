@@ -562,6 +562,37 @@ Leitura:
   relatório, e nenhum rodapé com número de página ficou dentro de um trecho.
 - `test_visao.py` não roda neste ambiente (falta `matplotlib`).
 
+### Fase 3: portões de qualidade e laço de cobertura (29/11/2026) — implementada, não medida
+
+O que entrou em `kg_registry.py` (7 verificações a mais em `test_estado.py`, com LLM falso):
+
+- **Laço de cobertura.** Depois da extração e das relações de tabela e figura, cada entidade do
+  registro que ficou sem ligação e sem atributo volta ao LLM nos trechos em que foi citada, com um
+  prompt dirigido a ela (`FOCUS_PROMPT`). Só entra relação que tenha a entidade-alvo em uma ponta; o
+  resto é recusado como `relacao_fora_do_alvo`. A validação é a mesma da extração.
+- **Orçamento.** No máximo 20% das chamadas do documento (`coverage_budget`, `--sem-laco` desliga);
+  cada entidade é perguntada em até dois trechos, começando pelos trechos com mais entidades soltas.
+- **Estado.** A resposta do laço fica gravada por trecho e é reaproveitada enquanto as entidades-alvo
+  forem as mesmas.
+- **Portões por documento** (`kb.report["portoes"]`): taxa de rejeição, relações por trecho, entidades
+  sem ligação e trechos sem entidade. Documento que não passa vai para
+  `kb.report["documentos_para_revisao"]`.
+
+Diferenças em relação ao desenho da seção 8.5:
+
+- O laço roda para toda entidade sem ligação, dentro do orçamento, e não só quando um portão falha.
+- Os limites dos portões (`GATES`) são provisórios: rejeição acima de 40%, menos de 0,5 relação por
+  trecho, mais de 25% de entidades sem ligação, mais de 30% de trechos sem entidade. **Não foram
+  calibrados com os gabaritos.**
+- "Menções genéricas não resolvidas" continua só no total do relatório, não por documento.
+- Pontos de reprovação do perfil e volta a `rascunho` não foram feitos.
+
+**Critério da fase ("queda mensurável de entidades sem relação"): não verificado.** A conta do
+OpenRouter segue sem créditos (erro 402). O ponto de partida, nos grafos já compilados: 22 de 133
+entidades sem relação no livro (16,5%), 2 de 16 no contrato, 1 de 17 no Ponto Certo e 0 de 40 no
+manual. Falta medir quantas o laço liga, quantas das relações novas estão certas (o laço pede uma
+relação para uma entidade específica, o que pode induzir o modelo a forçar uma) e o custo real.
+
 ## 11. Custo
 
 Estimativa para o livro de 268 trechos:

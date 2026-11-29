@@ -79,7 +79,7 @@ def fake_llm(prompt: str) -> str:
                                              {"nome": "Recife", "tipo": "Lugar", "outros_nomes": [], "frase": ""}]})
         return json.dumps({"entidades": [{"nome": "Servidor A", "tipo": "Componente", "outros_nomes": [], "frase": ""},
                                          {"nome": "Banco B", "tipo": "Componente", "outros_nomes": [], "frase": ""}]})
-    if prompt.startswith(("Classifique", "Dois nomes", "Escreva")):
+    if prompt.startswith(("Classifique", "Dois nomes", "Escreva", "Releia o trecho")):
         return "{}"
     if prompt.startswith("Relações extraídas"):                  # "conversa_com" não é nenhum do vocabulário
         return json.dumps({"itens": [{"n": 1, "canonico": None}]})

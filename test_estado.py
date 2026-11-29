@@ -35,7 +35,12 @@ B = """# Três
 """
 CATALOG = [("Miguel", "Personagem"), ("Isaura", "Personagem"), ("Recife", "Lugar"), ("carta", "Objeto"),
            ("Leôncio", "Personagem"), ("fazenda de Campos", "Lugar"), ("Campos", "Lugar"), ("Álvaro", "Personagem"),
-           ("Diretoria de Marketing", "Grupo"), ("Gerência de Fidelidade", "Grupo")]
+           ("Diretoria de Marketing", "Grupo"), ("Gerência de Fidelidade", "Grupo"),
+           ("Geraldo", "Personagem"), ("Malvina", "Personagem")]
+C = """# Seis
+
+Geraldo visitou Malvina. Geraldo é advogado no Recife.
+"""
 ORG = """Tipo: organograma
 Descrição: Organograma da área de fidelidade. A Diretoria de Marketing está no topo e a Gerência de Fidelidade abaixo dela.
 
@@ -75,7 +80,14 @@ def fake_llm(prompt: str) -> str:
         return {"source": {"mencao": sm or s, "id": ids.get(s, "")}, "target": {"mencao": tm or t, "id": ids.get(t, "")},
                 "predicate": pred, "evidence": ev, "confidence": 0.9}
     rels = []
-    if "pai de Isaura" in text:
+    if prompt.startswith("Releia o trecho"):                     # laço de cobertura: pergunta dirigida
+        if re.search(r"^E\w{6} \| Malvina$", prompt, flags=re.M):
+            rels = [rel("Geraldo", "Malvina", "visita", "Geraldo visitou Malvina"),
+                    rel("Geraldo", "Recife", "mora_em", "Geraldo é advogado no Recife")]   # fora do alvo
+        return json.dumps({"relations": rels, "attributes": []})
+    if "Geraldo" in text:                                        # a extração esquece Malvina
+        rels = [rel("Geraldo", "Recife", "trabalha_em", "Geraldo é advogado no Recife")]
+    elif "pai de Isaura" in text:
         rels = [rel("Miguel", "Isaura", "pai_de", "Miguel é pai de Isaura"),
                 rel("Miguel", "Recife", "vive_em", "Miguel vive no Recife")]
     elif "carta" in text:
@@ -179,6 +191,37 @@ with tempfile.TemporaryDirectory() as tmp:
     kb9 = build([a, tmp / "ruim.pdf"], out)
     check("arquivo corrompido não derruba os outros", "Isaura" in kb9.entities
           and kb9.report["ingestao"]["falharam"][0].startswith("ruim.pdf"))
+
+    # ------------------------------------------------------------- laço de cobertura e portões
+    c, out_c = tmp / "c.md", tmp / "base_c"
+    c.write_text(C, encoding="utf-8")
+    off = reg.build_with_registry([c], fake_llm, workers=1, profile="narrativo", coverage_budget=0)
+    check("sem o laço, a entidade fica sem ligação", "Malvina" in off.entities
+          and not any("Malvina" in (r.src, r.tgt) for r in off.relations)
+          and off.report["laco_de_cobertura"] == {"sem_ligacao_antes": 1, "alvos": 0, "chamadas": 0,
+                                                  "reaproveitadas": 0, "sem_ligacao_depois": 1, "entidades_ligadas": 0})
+    kbl = build([c], out_c)
+    loop = kbl.report["laco_de_cobertura"]
+    check("o laço pergunta só pela entidade sem ligação e a liga", ("Geraldo", "visita", "Malvina") in graph(kbl)[1]
+          and loop["chamadas"] == 1 and loop["sem_ligacao_antes"] == 1 and loop["sem_ligacao_depois"] == 0
+          and kbl.report["chamadas_ao_llm_por_passo"]["laco_de_cobertura"] == 1)
+    check("relação do laço que não toca a entidade-alvo é recusada",
+          kbl.report["rejeicoes"].get("relacao_fora_do_alvo") == 1 and ("Geraldo", "mora_em", "Recife") not in graph(kbl)[1]
+          and kbl.report["como_as_relacoes_foram_resolvidas"]["relacao_pelo_laco_de_cobertura"] == 1)
+    kbl2 = build([c], out_c)
+    check("resposta do laço é reaproveitada", calls == [] and graph(kbl2) == graph(kbl)
+          and kbl2.report["laco_de_cobertura"]["reaproveitadas"] == 1)
+    gate = kbl.report["portoes"]["c.md"]
+    check("portões medem o documento", gate["relacoes_por_trecho"] == 2.0 and gate["entidades_sem_ligacao_pct"] == 0.0
+          and gate["trechos_sem_entidade_pct"] == 0.0 and gate["taxa_de_rejeicao_pct"] == 33.3
+          and gate["reprovado_em"] == [] and kbl.report["documentos_para_revisao"] == [])
+    strict = reg.build_with_registry([c], fake_llm, workers=1, profile="narrativo",
+                                     gates={"relacoes_por_trecho": ("min", 5.0)})
+    check("documento que não passa em um portão é marcado para revisão",
+          strict.report["documentos_para_revisao"] == ["c.md"]
+          and strict.report["portoes"]["c.md"]["reprovado_em"] == ["relacoes_por_trecho"])
+    check("portão sem medida não reprova, e medida acima do limite reprova",
+          reg.quality_gates({"taxa_de_rejeicao_pct": 50.0, "relacoes_por_trecho": None}) == ["taxa_de_rejeicao_pct"])
 
     # ------------------------------------------------------------- figuras
     png = Path(__file__).parent / "corpus_visao" / "organograma.png"
