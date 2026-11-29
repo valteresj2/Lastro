@@ -13,12 +13,17 @@ Servidor MCP em /mcp (transporte HTTP, JSON-RPC): assistentes como Claude e Chat
 e criam spaces e acrescentam conhecimento, com um token pessoal (os papéis do usuário) ou com a chave
 de um space (só consulta). Para clientes que só falam stdio, use lastro_mcp.py.
 
-Só biblioteca padrão. A página pede login: o primeiro acesso cria o administrador, que cria os outros
+Sem banco, só biblioteca padrão. A página pede login: o primeiro acesso cria o administrador, que cria os outros
 usuários; cada space tem donos, editores e leitores. O servidor escuta em 127.0.0.1 e fala HTTP puro:
 para expor na rede, ponha um proxy com HTTPS na frente (ele deve mandar X-Forwarded-Proto: https).
 
 Variáveis de ambiente: OPENROUTER_API_KEY, OPENROUTER_MODEL, OPENROUTER_WORKERS, LASTRO_SPACES (pasta
-dos spaces, padrão ./spaces), LASTRO_PORT, LASTRO_HOST.
+dos spaces, padrão ./spaces), LASTRO_PORT, LASTRO_HOST. Ao iniciar, o gateway também lê um arquivo .env
+ao lado deste (NOME=valor por linha, fora do git); o que já estiver no ambiente vale mais.
+
+Com DATABASE_URL, usuários, sessões, spaces, chaves, auditoria e o grafo ficam no PostgreSQL e a busca
+passa a ser a de texto do banco (ver lastro_db.py); os arquivos enviados e as saídas da compilação
+continuam na pasta do space.
 """
 from __future__ import annotations
 
@@ -42,6 +47,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from kg_compiler import PARSERS, openai_compatible_llm  # noqa: E402
 from kg_estado import load as load_state  # noqa: E402
 from lastro import STATE_FILE, compilar, corrigir, exportar  # noqa: E402
+from lastro_db import connect as connect_database, load_env  # noqa: E402
 
 ROOT = Path(os.environ.get("LASTRO_SPACES", Path(__file__).parent / "spaces"))
 UI_FILE = Path(__file__).parent / "gateway_ui.html"
@@ -53,6 +59,14 @@ _locks: dict[str, threading.Lock] = {}
 _io = threading.RLock()                                         # ler-alterar-gravar o space.json, um por vez
 _kb_cache: dict[str, tuple[float, dict]] = {}
 _progress: dict[str, dict] = {}                                  # space -> avanço da compilação em curso
+_db = None                                                      # lastro_db.Database, ou None: só arquivos
+
+
+def use_database() -> bool:
+    """Liga o armazenamento ao Postgres de DATABASE_URL (ver lastro_db.py). Sem a variável, fica em arquivos."""
+    global _db
+    _db = connect_database()
+    return _db is not None
 
 
 def make_llm():
@@ -94,16 +108,42 @@ def _users_file() -> Path:
 
 
 def load_users() -> dict:
+    if _db:
+        return _db.load_users()
     path = _users_file()
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
 def save_users(users: dict) -> None:
+    if _db:
+        return _db.save_users(users)
     path = _users_file()
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(users, ensure_ascii=False, indent=1), encoding="utf-8")
     os.replace(tmp, path)
+
+
+def _session_put(digest: str, username: str) -> None:
+    expires = time.time() + SESSION_SECONDS
+    if _db:
+        return _db.put_session(digest, username, expires)
+    _sessions[digest] = {"usuario": username, "expira": expires}
+
+
+def _session_get(digest: str) -> dict | None:
+    return _db.get_session(digest) if _db else _sessions.get(digest)
+
+
+def _session_drop(digest: str) -> None:
+    _db.drop_session(digest) if _db else _sessions.pop(digest, None)
+
+
+def _session_drop_user(username: str) -> None:
+    if _db:
+        return _db.drop_user_sessions(username)
+    for token in [t for t, s in _sessions.items() if s["usuario"] == username]:
+        _sessions.pop(token, None)
 
 
 def _hash_password(password: str, salt: str | None = None) -> dict:
@@ -143,8 +183,7 @@ def set_password(username: str, password: str) -> None:
             raise Refused(404, "Usuário não encontrado.")
         users[username]["senha"] = _hash_password(_valid_password(password))
         save_users(users)
-    for token in [t for t, s in _sessions.items() if s["usuario"] == username]:
-        _sessions.pop(token, None)                               # senha trocada encerra as sessões abertas
+    _session_drop_user(username)                                 # senha trocada encerra as sessões abertas
 
 
 def delete_user(username: str, by: str) -> None:
@@ -155,14 +194,12 @@ def delete_user(username: str, by: str) -> None:
         if username == by:
             raise Refused(400, "Você não pode excluir o próprio usuário.")
         del users[username]
+        _session_drop_user(username)
         save_users(users)
-        for p in ROOT.glob("*/space.json"):                      # sai de todos os spaces
-            s = json.loads(p.read_text(encoding="utf-8"))
+        for s in all_spaces():                                   # sai de todos os spaces
             if username in s.get("membros", {}):
                 del s["membros"][username]
                 write_space(s)
-    for token in [t for t, s in _sessions.items() if s["usuario"] == username]:
-        _sessions.pop(token, None)
 
 
 def login(username: str, password: str, origin: str = "") -> str:
@@ -179,7 +216,7 @@ def login(username: str, password: str, origin: str = "") -> str:
         raise Refused(401, "Usuário ou senha incorretos.")
     _failures.pop(username, None)
     token = secrets.token_urlsafe(32)
-    _sessions[hashlib.sha256(token.encode()).hexdigest()] = {"usuario": username, "expira": time.time() + SESSION_SECONDS}
+    _session_put(hashlib.sha256(token.encode()).hexdigest(), username)
     return token
 
 
@@ -189,9 +226,9 @@ def session_user(cookie_header: str | None) -> dict | None:
     if not match:
         return None
     digest = hashlib.sha256(match.group(1).encode()).hexdigest()
-    session = _sessions.get(digest)
+    session = _session_get(digest)
     if not session or session["expira"] < time.time():
-        _sessions.pop(digest, None)
+        _session_drop(digest)
         return None
     user = load_users().get(session["usuario"])
     return public_user(session["usuario"], user) if user else None
@@ -200,7 +237,7 @@ def session_user(cookie_header: str | None) -> dict | None:
 def logout(cookie_header: str | None) -> None:
     match = re.search(r"(?:^|;\s*)lastro_sessao=([A-Za-z0-9_-]+)", cookie_header or "")
     if match:
-        _sessions.pop(hashlib.sha256(match.group(1).encode()).hexdigest(), None)
+        _session_drop(hashlib.sha256(match.group(1).encode()).hexdigest())
 
 
 def role_of(space: dict, user: dict | None) -> str | None:
@@ -243,7 +280,8 @@ def set_member(sid: str, username: str, role: str | None) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# Spaces em disco: spaces/<id>/{space.json, docs/, base/, auditoria.jsonl}
+# Spaces: a pasta spaces/<id>/ guarda docs/ e base/; a ficha do space e a auditoria ficam em
+# space.json e auditoria.jsonl, ou no Postgres quando há DATABASE_URL
 # --------------------------------------------------------------------------- #
 
 
@@ -260,16 +298,30 @@ def space_dir(sid: str) -> Path:
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", sid or ""):
         raise Refused(404, "Space não encontrado.")
     path = ROOT / sid
-    if not (path / "space.json").exists():
+    if not (_db.space_exists(sid) if _db else (path / "space.json").exists()):
         raise Refused(404, "Space não encontrado.")
     return path
 
 
 def read_space(sid: str) -> dict:
-    return json.loads((space_dir(sid) / "space.json").read_text(encoding="utf-8"))
+    path = space_dir(sid)
+    if _db:
+        space = _db.read_space(sid)
+        if space is None:
+            raise Refused(404, "Space não encontrado.")
+        return space
+    return json.loads((path / "space.json").read_text(encoding="utf-8"))
+
+
+def all_spaces() -> list[dict]:
+    if _db:
+        return [s for s in map(_db.read_space, _db.space_ids()) if s]
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(ROOT.glob("*/space.json"))] if ROOT.exists() else []
 
 
 def write_space(space: dict) -> None:
+    if _db:
+        return _db.write_space(space)
     path = ROOT / space["id"] / "space.json"
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(space, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -281,11 +333,16 @@ def audit(sid: str, action: str, **details) -> None:
     details.setdefault("usuario", getattr(_ctx, "user", None) or "sistema")
     if getattr(_ctx, "via", None):
         details.setdefault("canal", _ctx.via)
+    record = {"quando": _now(), "acao": action, **details}
+    if _db:
+        return _db.audit(sid, record)
     with (ROOT / sid / "auditoria.jsonl").open("a", encoding="utf-8") as f:
-        f.write(json.dumps({"quando": _now(), "acao": action, **details}, ensure_ascii=False) + "\n")
+        f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
 def read_audit(sid: str, limit: int = 200) -> list[dict]:
+    if _db:
+        return _db.read_audit(sid, limit)
     path = ROOT / sid / "auditoria.jsonl"
     lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
     return [json.loads(x) for x in lines[-limit:]][::-1]
@@ -298,10 +355,10 @@ def create_space(name: str, profile: str = "auto", description: str = "", owner:
     sid = _slug(name)
     if not sid or sid.startswith("_"):
         raise Refused(400, "O nome precisa ter letras ou números.")
-    if (ROOT / sid).exists():
+    if (_db.space_exists(sid) if _db else (ROOT / sid).exists()):
         raise Refused(409, f"Já existe um space com o nome '{name}'.")
-    (ROOT / sid / "docs").mkdir(parents=True)
-    (ROOT / sid / "base").mkdir()
+    (ROOT / sid / "docs").mkdir(parents=True, exist_ok=True)
+    (ROOT / sid / "base").mkdir(exist_ok=True)
     space = {"id": sid, "nome": name, "descricao": str(description or "")[:400], "perfil": profile or "auto",
              "criado_em": _now(), "status": "vazio", "mensagem": "", "chaves": [], "ultimo": {},
              "membros": {owner: "dono"} if owner else {}}
@@ -313,13 +370,13 @@ def create_space(name: str, profile: str = "auto", description: str = "", owner:
 def list_spaces(user: dict | None = None) -> list[dict]:
     """Os spaces em que o usuário tem papel (sem usuário: todos, para uso em scripts)."""
     out = []
-    for p in sorted(ROOT.glob("*/space.json")) if ROOT.exists() else []:
-        s = json.loads(p.read_text(encoding="utf-8"))
+    for s in all_spaces():
         role = role_of(s, user) if user else "dono"
         if role is None:
             continue
+        docs = ROOT / s["id"] / "docs"
         out.append({k: s.get(k) for k in ("id", "nome", "descricao", "status", "criado_em", "ultimo")}
-                   | {"documentos": sum(1 for f in (p.parent / "docs").iterdir() if f.is_file()), "papel": role,
+                   | {"documentos": sum(1 for f in docs.iterdir() if f.is_file()) if docs.is_dir() else 0, "papel": role,
                       "pct": (_progress.get(s["id"]) or {}).get("pct") if s.get("status") == "compilando" else None})
     return out
 
@@ -418,6 +475,8 @@ def start_compile(sid: str, redo: bool = False, wait: bool = False) -> None:
             exportar(kb, root / "base", titulo=space["nome"],
                      subtitulo=f"{len(kb.entities)} entidades e {len(kb.relations)} relações. Toque em um nó para "
                                "ver o trecho que sustenta cada relação.")
+            if _db:
+                _db.sync_knowledge(sid, json.loads((root / "base" / "knowledge_base.json").read_text(encoding="utf-8")))
             r = kb.report
             summary = {"quando": _now(), "entidades": len(kb.entities), "relacoes": len(kb.relations),
                        "trechos": len(kb.chunks), "segundos": r["segundos"], "modelo": MODEL,
@@ -520,10 +579,16 @@ def _sources(item: dict, n: int = 3) -> list[dict]:
 def search(sid: str, query: str, limit: int = 8) -> dict:
     """Busca por palavras: entidades, relações com o trecho que as sustenta e trechos dos documentos.
     É recuperação léxica, sem embeddings."""
-    kb, terms = knowledge(sid), _terms(query)
+    terms = _terms(query)
     if not terms:
         raise Refused(400, "Informe a consulta no parâmetro q.")
     limit = max(1, min(int(limit), 50))
+    if _db:                                                      # busca de texto do Postgres
+        space_dir(sid)
+        if not _db.has_knowledge(sid):
+            raise Refused(409, "Este space ainda não tem uma base compilada.")
+        return _answer(query, *_db.search(sid, sorted(terms), limit))
+    kb = knowledge(sid)
     scored = []
     for e in kb["entities"]:
         names = _terms(" ".join([e["name"]] + e.get("aliases", [])))
@@ -542,6 +607,10 @@ def search(sid: str, query: str, limit: int = 8) -> dict:
             rels.append((score, r))
     rels.sort(key=lambda x: (-x[0], -x[1].get("confidence", 0)))
     chunks = sorted(((len(terms & _terms(c["text"])), c) for c in kb["chunks"]), key=lambda x: -x[0])
+    return _answer(query, top, [r for _, r in rels[:limit * 2]], [c for s, c in chunks[:limit] if s])
+
+
+def _answer(query: str, top: list[dict], rels: list[dict], chunks: list[dict]) -> dict:
     return {
         "consulta": query,
         "entidades": [{"nome": e["name"], "tipo": e["type"], "descricao": e.get("description", ""),
@@ -549,22 +618,29 @@ def search(sid: str, query: str, limit: int = 8) -> dict:
                        "fontes": _sources(e)} for e in top],
         "relacoes": [{"origem": r["src"], "predicado": r["predicate"], "destino": r["tgt"],
                       "descricao": r.get("description", ""), "confianca": r.get("confidence"),
-                      "fontes": _sources(r)} for _, r in rels[:limit * 2]],
+                      "fontes": _sources(r)} for r in rels],
         "trechos": [{"documento": c["doc"], "paginas": c.get("pages", []), "secao": c.get("heading_path", []),
-                     "texto": c["text"]} for s, c in chunks[:limit] if s],
+                     "texto": c["text"]} for c in chunks],
     }
 
 
 def entity(sid: str, name: str) -> dict:
-    kb, key = knowledge(sid), _plain(name)
-    for e in kb["entities"]:
-        if key in {_plain(e["name"])} | {_plain(a) for a in e.get("aliases", [])}:
-            rels = [r for r in kb["relations"] if e["name"] in (r["src"], r["tgt"])]
-            return {"nome": e["name"], "tipo": e["type"], "descricao": e.get("description", ""),
-                    "outros_nomes": e.get("aliases", []), "atributos": e.get("attributes", []), "fontes": _sources(e, 10),
-                    "relacoes": [{"origem": r["src"], "predicado": r["predicate"], "destino": r["tgt"],
-                                  "confianca": r.get("confidence"), "fontes": _sources(r)} for r in rels]}
-    raise Refused(404, "Entidade não encontrada neste space.")
+    if _db:
+        space_dir(sid)
+        if not _db.has_knowledge(sid):
+            raise Refused(409, "Este space ainda não tem uma base compilada.")
+        found = _db.entity(sid, name)
+    else:
+        kb, key = knowledge(sid), _plain(name)
+        found = next(((e, [r for r in kb["relations"] if e["name"] in (r["src"], r["tgt"])]) for e in kb["entities"]
+                      if key in {_plain(e["name"])} | {_plain(a) for a in e.get("aliases", [])}), None)
+    if not found:
+        raise Refused(404, "Entidade não encontrada neste space.")
+    e, rels = found
+    return {"nome": e["name"], "tipo": e["type"], "descricao": e.get("description", ""),
+            "outros_nomes": e.get("aliases", []), "atributos": e.get("attributes", []), "fontes": _sources(e, 10),
+            "relacoes": [{"origem": r["src"], "predicado": r["predicate"], "destino": r["tgt"],
+                          "confianca": r.get("confidence"), "fontes": _sources(r)} for r in rels]}
 
 
 def details(sid: str, base_url: str, user: dict | None = None) -> dict:
@@ -631,8 +707,7 @@ def mcp_principal(token: str | None) -> dict:
                         save_users(users)
                         return {"tipo": "usuario", "usuario": public_user(name, u)}
     elif token:
-        for p in ROOT.glob("*/space.json"):
-            s = json.loads(p.read_text(encoding="utf-8"))
+        for s in all_spaces():
             if any(hmac.compare_digest(k["hash"], digest) for k in s.get("chaves", [])):
                 return {"tipo": "chave", "space": s["id"], "chave": check_key(s["id"], "Bearer " + token)}
     raise Refused(401, "Token ausente ou inválido. Use um token pessoal ou a chave de acesso de um space.")
@@ -1054,7 +1129,9 @@ class Handler(BaseHTTPRequestHandler):
                     root = space_dir(sid)
                     if _locks.get(sid) and _locks[sid].locked():
                         raise Refused(409, "Este space está sendo compilado.")
-                    shutil.rmtree(root)
+                    if _db:
+                        _db.delete_space(sid)
+                    shutil.rmtree(root, ignore_errors=bool(_db))
                     _kb_cache.pop(sid, None)
                     return self._send(200, {"removido": sid})
             if tail[:1] == ["files"] and len(tail) == 2:
@@ -1117,8 +1194,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve(host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPServer:
     ROOT.mkdir(parents=True, exist_ok=True)
-    for p in ROOT.glob("*/space.json"):                          # compilação interrompida por queda do servidor
-        s = json.loads(p.read_text(encoding="utf-8"))
+    for s in all_spaces():                                       # compilação interrompida por queda do servidor
         if s.get("status") == "compilando":
             s.update(status="erro", mensagem="A compilação foi interrompida porque o servidor parou.")
             write_space(s)
@@ -1126,8 +1202,17 @@ def serve(host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPServer:
 
 
 if __name__ == "__main__":
+    load_env(Path(__file__).parent / ".env")
+    ROOT = Path(os.environ.get("LASTRO_SPACES", ROOT))
+    MODEL = os.environ.get("OPENROUTER_MODEL", MODEL)
+    try:
+        stored = f"Postgres, esquema {_db.schema}" if use_database() else "arquivos"
+    except Exception as exc:                                     # banco fora do ar: não cai para arquivos em silêncio
+        sys.exit(f"Não consegui conectar ao Postgres de DATABASE_URL ({type(exc).__name__}: {exc}). "
+                 "Suba o banco com `docker compose up -d` ou tire DATABASE_URL para usar só arquivos.")
     server = serve(os.environ.get("LASTRO_HOST", "127.0.0.1"), int(os.environ.get("LASTRO_PORT", "8765")))
-    print(f"Lastro Gateway em http://{server.server_address[0]}:{server.server_address[1]}  (spaces em {ROOT})")
+    print(f"Lastro Gateway em http://{server.server_address[0]}:{server.server_address[1]}  (spaces em {ROOT}; "
+          f"dados do gateway em {stored})")
     if not os.environ.get("OPENROUTER_API_KEY"):
         print("Aviso: OPENROUTER_API_KEY não está definida; as compilações vão falhar até ela ser definida.")
     try:

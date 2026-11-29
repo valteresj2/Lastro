@@ -13,6 +13,7 @@ pytesseract        # OCR; exige o Tesseract instalado no sistema (e o idioma "po
 numpy              # só para a consolidação com embeddings (embed=...)
 
 # --- opcionais ---
+psycopg[binary,pool]  # gateway com PostgreSQL (lastro_db.py); sem DATABASE_URL não é usado
 pdfplumber         # parser de PDF alternativo, usado se o pymupdf4llm não estiver instalado
 spacy              # modo offline (sem LLM); depois: python -m spacy download pt_core_news_sm
 lightrag-hku       # inserir a base em um LightRAG (insert_into_lightrag, lightrag_check.py)

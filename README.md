@@ -125,10 +125,13 @@ O que fica na pasta de saída:
 ## Gateway: página de governança e API de consulta
 
 `lastro_gateway.py` sobe uma página para administrar bases de conhecimento e uma API para outras
-plataformas consultarem cada base. Só usa a biblioteca padrão.
+plataformas consultarem cada base. Sem banco de dados, só usa a biblioteca padrão.
 
     $env:OPENROUTER_API_KEY = "sk-or-..."
     python lastro_gateway.py                  # http://127.0.0.1:8765
+
+As variáveis também podem ficar em um arquivo `.env` ao lado do `lastro_gateway.py` (uma `NOME=valor`
+por linha; o git ignora esse arquivo). O que já estiver no ambiente vale mais.
 
 - **Space:** uma base com nome. Guarda os documentos, o grafo, o histórico e as chaves de acesso, em
   `spaces/<id>/`.
@@ -138,7 +141,9 @@ plataformas consultarem cada base. Só usa a biblioteca padrão.
 - **Progresso:** enquanto a base é compilada, o space mostra o percentual, a etapa em curso ("Coletando
   as entidades citadas (120 de 319)") e os documentos que estão sendo transformados. O percentual é
   uma estimativa pelas etapas da compilação, com pesos fixos; não é uma previsão de tempo. Em Python,
-  `compilar(..., progresso=funcao)` entrega os mesmos avanços.
+  `compilar(..., progresso=funcao)` entrega os mesmos avanços. Na leitura de um PDF o leitor não informa
+  a página em que está, então o avanço dessa etapa é estimado pelo tempo decorrido (0,6 s por página,
+  medido em um livro de 258 páginas nesta máquina) e para em 95% da etapa até a leitura terminar.
 - **Grafo:** a página interativa do space, com o trecho que sustenta cada relação.
 - **Gateway:** o endereço do space e as chaves. A chave aparece uma vez e só o hash fica em disco;
   cada chave tem rótulo, contagem de uso e pode ser revogada.
@@ -171,6 +176,44 @@ gerencia usuários. Quem não é membro de um space não o vê. A senha fica gra
 sal; a sessão é um cookie `HttpOnly` e `SameSite=Strict` que dura 12 horas; cinco senhas erradas
 travam o usuário por um minuto; trocar a senha encerra as outras sessões; e a trilha de auditoria
 registra o usuário de cada ação.
+
+### Banco de dados: PostgreSQL (opcional)
+
+Sem `DATABASE_URL`, o gateway guarda tudo em arquivos dentro de `spaces/`. Com ela, passa a usar
+PostgreSQL (`lastro_db.py`, que pede `pip install "psycopg[binary,pool]"`):
+
+    # .env
+    LASTRO_DB_PASSWORD=uma-senha-longa
+    LASTRO_DB_PORT=5433
+    DATABASE_URL=postgresql://lastro:uma-senha-longa@127.0.0.1:5433/lastro
+
+    docker compose up -d              # sobe o Postgres do docker-compose.yml (imagem com pgvector)
+    python lastro_db.py migrar        # copia para o banco o que estava em arquivos
+    python lastro_gateway.py
+
+| Onde | O que fica |
+|---|---|
+| Postgres, esquema `lastro` | Usuários, tokens, sessões, spaces, membros, chaves, auditoria e o grafo de cada space (`entidades`, `relacoes`, `trechos`) |
+| Pasta `spaces/<id>/` | Os arquivos enviados (`docs/`) e as saídas da compilação (`base/`: estado entre execuções, JSON, GraphML, página do grafo) |
+
+O que muda com o banco:
+
+- **Busca:** `/search` e `consultar_space` usam a busca de texto do Postgres, com índice e com o radical
+  da língua ("categorias" acha "categoria"), no lugar da comparação de palavras em memória. A língua
+  vem de `LASTRO_DB_IDIOMA` (padrão `portuguese`). Continua sendo busca por palavras: a imagem traz o
+  pgvector, mas o Lastro ainda não grava vetores.
+- **Sessões:** ficam no banco, então reiniciar o gateway não desconecta ninguém.
+- **Grafo:** a cada compilação o grafo do space é trocado no banco em uma só transação.
+
+A migração pode rodar de novo: atualiza usuários e spaces, recarrega os grafos e só copia a auditoria
+de um space que ainda não tem nenhuma no banco. Ela não apaga os arquivos de origem
+(`space.json`, `auditoria.jsonl`, `_sistema/usuarios.json`); com o banco ligado o gateway deixa de
+lê-los. Se o banco estiver fora do ar, o gateway não inicia, em vez de voltar aos arquivos em silêncio.
+
+Limites: as travas de compilação e de gravação continuam dentro do processo, então ainda é um gateway
+por banco, não vários. O estado da compilação (`registro.json`) e os documentos continuam em disco:
+o backup precisa do banco e da pasta `spaces/`. Medido só no corpus de demonstração (17 entidades, 21
+relações, 10 trechos), com 2 a 5 ms por consulta; não foi medido com grafos grandes.
 
 ### Servidor MCP: Claude, ChatGPT e outros assistentes
 
@@ -222,10 +265,11 @@ Limites desta versão:
 - O servidor fala HTTP puro e escuta só em `127.0.0.1`. Para expor na rede, ponha na frente um proxy
   com HTTPS que envie `X-Forwarded-Proto: https` (o cookie passa a ser `Secure`). Sem HTTPS, senha e
   sessão trafegam em claro.
-- As sessões ficam em memória: reiniciar o servidor desconecta todo mundo.
+- Sem banco, as sessões ficam em memória: reiniciar o servidor desconecta todo mundo.
 - Não há recuperação de senha por e-mail, segundo fator nem login por provedor externo (SSO). Quem
   esquece a senha pede ao administrador uma nova; se o único administrador esquecer a dele, é
-  preciso apagar `spaces/_sistema/usuarios.json` e refazer o primeiro acesso.
+  preciso apagar `spaces/_sistema/usuarios.json` (ou as linhas da tabela `usuarios`) e refazer o
+  primeiro acesso.
 - Até o primeiro acesso ser feito, qualquer pessoa que alcance a página pode criar o administrador.
 - As chaves da API não têm validade, escopo por rota nem limite de requisições.
 - A busca é por palavras, sem embeddings. Os únicos canais de entrada são arquivo e texto colado.
@@ -445,6 +489,7 @@ está implementada e testada com LLM simulado, mas ainda não foi medida com um 
 | `lastro.py` | A entrada única: `compilar`, `corrigir` e `exportar` |
 | `lastro_gateway.py`, `gateway_ui.html`, `test_gateway.py` | Gateway: página de governança dos spaces, API de consulta com chave, servidor MCP e os testes |
 | `lastro_mcp.py` | Ponte stdio para clientes MCP que iniciam um programa local |
+| `lastro_db.py`, `docker-compose.yml` | Armazenamento do gateway em PostgreSQL: esquema, busca de texto, migração a partir dos arquivos e o contêiner do banco |
 | `kg_estado.py` | O estado da base entre execuções: decisões, correções manuais e o que cada documento rendeu |
 | `kg_perfis.py`, `perfis/` | Perfis de extração por tipo de documento e o roteador que escolhe um para cada arquivo |
 | `corpus_fase2/` | Manual técnico e contrato sintéticos usados para medir os perfis |

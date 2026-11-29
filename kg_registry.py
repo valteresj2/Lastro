@@ -224,12 +224,13 @@ def _has(form: str, flat_text: str) -> bool:
 
 
 # Etapas da compilação e o peso de cada uma no percentual de progresso (soma 100). Os pesos seguem a
-# proporção de chamadas ao LLM que cada etapa costuma fazer; não medem tempo exato.
-STAGES = [("leitura", "Lendo os documentos", 5), ("roteador", "Escolhendo o perfil de cada documento", 2),
-          ("mencoes", "Coletando as entidades citadas", 33), ("juiz_do_registro", "Juntando nomes da mesma entidade", 5),
-          ("portao_do_registro", "Separando entidades de palavras comuns", 4), ("resumos", "Resumindo as entidades", 4),
-          ("extracao", "Extraindo relações e fatos", 33), ("predicados", "Padronizando os predicados", 2),
-          ("laco_de_cobertura", "Procurando ligações que faltaram", 5), ("consolidacao", "Consolidando e gravando o grafo", 7)]
+# proporção de chamadas ao LLM que cada etapa costuma fazer; não medem tempo exato. A leitura não chama
+# o LLM, mas um PDF longo leva minutos: o avanço dela em PDF é estimado pelo tempo (ver parse_pdf).
+STAGES = [("leitura", "Lendo os documentos", 15), ("roteador", "Escolhendo o perfil de cada documento", 2),
+          ("mencoes", "Coletando as entidades citadas", 30), ("juiz_do_registro", "Juntando nomes da mesma entidade", 5),
+          ("portao_do_registro", "Separando entidades de palavras comuns", 3), ("resumos", "Resumindo as entidades", 3),
+          ("extracao", "Extraindo relações e fatos", 30), ("predicados", "Padronizando os predicados", 2),
+          ("laco_de_cobertura", "Procurando ligações que faltaram", 5), ("consolidacao", "Consolidando e gravando o grafo", 5)]
 
 
 def progress_reporter(callback: Callable[[dict], None] | None) -> Callable[[str, int, int], None]:
@@ -241,14 +242,15 @@ def progress_reporter(callback: Callable[[dict], None] | None) -> Callable[[str,
     best = [0.0]
     lock = threading.Lock()
 
-    def report(stage: str, done: int, total: int) -> None:
+    def report(stage: str, done: int, total: int, detail: str | None = None) -> None:
         if callback is None or stage not in start:
             return
         with lock:
             # etapa sem nada a fazer só marca o começo dela: o percentual não anda para trás nem salta
-            fraction = done / total if total else 0.0
+            fraction = min(1.0, done / total) if total else 0.0
             best[0] = max(best[0], start[stage] + weights[stage] * fraction)
-            event = {"etapa": stage, "descricao": labels[stage], "feito": done, "total": total, "pct": round(best[0], 1)}
+            event = {"etapa": stage, "descricao": labels[stage], "feito": done, "total": total, "pct": round(best[0], 1),
+                     "detalhe": detail}                          # ex.: "livro.pdf, 258 páginas"; None nas outras etapas
         try:
             callback(event)
         except Exception:                                        # quem mostra o progresso não derruba a compilação
@@ -734,11 +736,14 @@ def _reads_as_text(c: Chunk) -> bool:
 
 def load_documents(paths: Iterable[str | Path], state: dict, max_chunk_chars: int = 1400,
                    vision: Callable[[bytes, str], str] | None = None, ocr_lang: str | None = None,
-                   remove: Iterable[str] = ()) -> tuple[dict[str, list[Chunk]], dict]:
+                   remove: Iterable[str] = (),
+                   on_read: Callable[[str, int, int, int, int], None] | None = None,
+                   ) -> tuple[dict[str, list[Chunk]], dict]:
     """Trechos por documento, mais o que aconteceu com cada arquivo.
 
     Arquivo com a mesma impressão digital da execução anterior não é lido de novo. Documento que
-    está no estado e não foi passado agora continua na base; para tirar, use `remove`."""
+    está no estado e não foi passado agora continua na base; para tirar, use `remove`.
+    `on_read(arquivo, paginas_lidas, paginas, posicao, arquivos_a_ler)` acompanha a leitura."""
     records = state["documentos"]
     info: dict[str, list] = {"novos": [], "alterados": [], "sem_mudanca": [], "mantidos_do_estado": [],
                              "removidos": [], "ignorados": [], "falharam": []}
@@ -747,6 +752,7 @@ def load_documents(paths: Iterable[str | Path], state: dict, max_chunk_chars: in
             info["removidos"].append(name)
     param = {"max_chunk_chars": max_chunk_chars, "visao": bool(vision)}
     passed: set = set()
+    todo = []
     for f in _iter_files(paths):
         parser = PARSERS.get(f.suffix.lower())
         if not parser:
@@ -758,10 +764,20 @@ def load_documents(paths: Iterable[str | Path], state: dict, max_chunk_chars: in
         if old and old.get("sha256") == digest and old.get("param") == param:
             info["sem_mudanca"].append(f.name)
             continue
+        todo.append((f, parser, digest, old))
+    for index, (f, parser, digest, old) in enumerate(todo):
         stats: dict = {}
+
+        def on_page(done: int, total: int, name: str = f.name, index: int = index) -> None:
+            if on_read:
+                on_read(name, done, total, index, len(todo))
+
+        on_page(0, 1)
         try:
             accepted = inspect.signature(parser).parameters
             opts = {k: v for k, v in (("figures", bool(vision)), ("ocr_lang", ocr_lang)) if v and k in accepted}
+            if "on_page" in accepted:
+                opts["on_page"] = on_page
             blocks = parser(f, **opts)
             if vision:
                 blocks = apply_vision(f.name, blocks, vision, ocr_lang or "eng", stats)
@@ -865,7 +881,12 @@ def build_with_registry(paths: Iterable[str | Path], llm: Callable[[str], str], 
     state = load_state(registry_path)
     if not reuse:
         state = {**empty_state(), "correcoes": state["correcoes"]}
-    by_doc, ingest = load_documents(paths, state, max_chunk_chars, vision, ocr_lang, remove)
+    def reading(name: str, done: int, total: int, index: int, count: int) -> None:
+        detail = name if total <= 1 else f"{name}, {total} páginas"   # `done` em PDF é estimado pelo tempo
+        report("leitura", index * total + done, count * total,
+               detail if count == 1 else f"arquivo {index + 1} de {count}, {detail}")
+
+    by_doc, ingest = load_documents(paths, state, max_chunk_chars, vision, ocr_lang, remove, on_read=reading)
     records = state["documentos"]
     all_chunks = [c for cs in by_doc.values() for c in cs]
     chunks = [c for c in all_chunks if _reads_as_text(c)]

@@ -1,6 +1,8 @@
 """Testa o gateway por HTTP, com um LLM falso e uma pasta temporária (sem chave de API).
 
-    python test_gateway.py
+    python test_gateway.py               # armazenamento em arquivos
+    python test_gateway.py --postgres    # o mesmo roteiro com o Postgres de DATABASE_URL (ou do .env),
+                                         # em um esquema de teste criado e apagado pelo próprio teste
 """
 import json
 import os
@@ -19,6 +21,14 @@ tmp = tempfile.TemporaryDirectory()
 os.environ["LASTRO_SPACES"] = tmp.name
 sys.path.insert(0, str(Path(__file__).parent))
 import lastro_gateway as gw  # noqa: E402
+
+POSTGRES = "--postgres" in sys.argv
+if POSTGRES:
+    gw.load_env(Path(__file__).parent / ".env")
+    os.environ["LASTRO_DB_SCHEMA"] = "teste_" + secrets.token_hex(6)
+    if not gw.use_database():
+        sys.exit("--postgres pede DATABASE_URL no ambiente ou no arquivo .env.")
+    print(f"armazenamento: Postgres, esquema {gw._db.schema}")
 
 NAMES = [("Mercantil Aurora", "Organização"), ("Banco Litoral", "Organização"), ("Ponto Certo", "Produto"),
          ("Categoria Ouro", "Conceito")]
@@ -91,7 +101,7 @@ check("primeiro acesso cria o administrador e já entra", status == 201 and made
       and call("GET", "/ui/api/session")[1]["usuario"]["usuario"] == "ana")
 check("o primeiro acesso só vale uma vez",
       call("POST", "/ui/api/setup", {"usuario": "intruso", "senha": PASSWORDS["zeca"]})[0] == 409)
-users_file = json.loads((Path(tmp.name) / "_sistema" / "usuarios.json").read_text(encoding="utf-8"))
+users_file = gw.load_users()
 check("a senha não fica gravada em claro", PASSWORDS["ana"] not in json.dumps(users_file) and "sal" in users_file["ana"]["senha"])
 status, space = call("POST", "/ui/api/spaces", {"nome": "Fidelidade Aurora 2026", "perfil": "generico"})
 sid = space.get("id")
@@ -121,7 +131,7 @@ url = f"/v1/spaces/{sid}"
 check("sem chave, o gateway recusa", call("GET", url + "/search?q=banco", admin=False)[0] == 401)
 status, key = call("POST", f"/ui/api/spaces/{sid}/keys", {"rotulo": "chatbot"})
 auth = {"Authorization": "Bearer " + key["chave"]}
-stored = json.loads((Path(tmp.name) / sid / "space.json").read_text(encoding="utf-8"))
+stored = gw.read_space(sid)
 check("a chave não fica gravada em claro", key["chave"].startswith("lastro_") and key["chave"] not in json.dumps(stored)
       and "hash" not in json.dumps(call("GET", f"/ui/api/spaces/{sid}")[1]["chaves"]))
 status, found = call("GET", url + "/search?q=quem+%C3%A9+parceiro+do+banco+litoral", headers=auth, admin=False)
@@ -276,7 +286,7 @@ check("sem token, o MCP recusa", mcp(None, "tools/list")[0] == 401 and mcp("last
 status, made = call("POST", "/ui/api/tokens", {"rotulo": "claude"})
 PAT = made["token"]
 check("token pessoal aparece uma vez e não fica gravado em claro", status == 201 and PAT.startswith("lastro_pat_")
-      and PAT not in (Path(tmp.name) / "_sistema" / "usuarios.json").read_text(encoding="utf-8")
+      and PAT not in json.dumps(gw.load_users())
       and "token" not in call("GET", "/ui/api/tokens")[1]["tokens"][0])
 status, init = mcp(PAT, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
                                        "clientInfo": {"name": "teste", "version": "0"}})
@@ -396,5 +406,12 @@ check("quem mostra o progresso não derruba a compilação",
       lastro.compilar([Path(tmp.name) / pid / "docs"], llm=fake_llm, perfil="generico", consolidar=False, workers=1,
                       progresso=lambda e: 1 / 0).entities)
 server.shutdown()
+if POSTGRES:
+    check("o banco guarda usuários, spaces, auditoria e o grafo",
+          all(gw._db.counts()[t] > 0 for t in ("usuarios", "spaces", "auditoria", "entidades", "relacoes", "trechos")))
+    check("o space não deixa ficha nem auditoria em arquivo",
+          not list(Path(tmp.name).glob("*/space.json")) and not list(Path(tmp.name).glob("*/auditoria.jsonl")))
+    gw._db.drop_schema()
+    gw._db.close()
 print(f"\n{sum(results)}/{len(results)} verificações passaram")
 sys.exit(0 if all(results) else 1)

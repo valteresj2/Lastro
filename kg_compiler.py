@@ -521,12 +521,40 @@ def _isolate_pages(blocks: list[Block], notes: list[Block]) -> list[Block]:
     return out
 
 
-def parse_pdf(path: Path, figures: bool = False) -> list[Block]:
-    """figures=True recorta cada figura (imagem ou desenho vetorial) para a etapa de visão."""
+_PDF_SECONDS_PER_PAGE = 0.6                                      # só para estimar o avanço da leitura
+
+
+def parse_pdf(path: Path, figures: bool = False, on_page: Callable[[int, int], None] | None = None) -> list[Block]:
+    """figures=True recorta cada figura (imagem ou desenho vetorial) para a etapa de visão.
+
+    on_page(paginas_estimadas, total) é chamada a cada 2 s enquanto o PDF é lido. O leitor não avisa em
+    que página está, e ler em lotes de páginas muda os níveis de título e demora mais; por isso o avanço é
+    uma estimativa pelo tempo decorrido, que para em 95% até a leitura terminar."""
     blocks: list[Block] = []
     try:
         import pymupdf4llm
-        pages = pymupdf4llm.to_markdown(str(path), page_chunks=True, show_progress=False)
+        stop = None
+        if on_page:
+            import threading
+            import time
+            import pymupdf
+            with pymupdf.open(str(path)) as counted:
+                total = counted.page_count
+            stop, t0 = threading.Event(), time.time()
+
+            def tick() -> None:
+                while not stop.wait(2.0):
+                    on_page(int(min(0.95 * total, (time.time() - t0) / _PDF_SECONDS_PER_PAGE)), total)
+
+            on_page(0, total)
+            threading.Thread(target=tick, daemon=True).start()
+        try:
+            pages = pymupdf4llm.to_markdown(str(path), page_chunks=True, show_progress=False)
+        finally:
+            if stop:
+                stop.set()
+        if on_page:
+            on_page(total, total)
         pdf = None
         if figures:
             import pymupdf

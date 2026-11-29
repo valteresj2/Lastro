@@ -1,0 +1,25 @@
+# Postgres do Lastro Gateway (imagem com pgvector, para busca por vetores no futuro).
+# A senha vem de LASTRO_DB_PASSWORD no arquivo .env ao lado deste, que fica fora do git.
+#   docker compose up -d        sobe o banco
+#   docker compose down         para (os dados ficam no volume lastro_pg)
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: lastro-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lastro
+      POSTGRES_DB: lastro
+      POSTGRES_PASSWORD: ${LASTRO_DB_PASSWORD:?defina LASTRO_DB_PASSWORD no arquivo .env}
+    ports:
+      - "127.0.0.1:${LASTRO_DB_PORT:-5432}:5432"      # só nesta máquina
+    volumes:
+      - lastro_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lastro -d lastro"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  lastro_pg:
