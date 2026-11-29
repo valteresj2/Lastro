@@ -372,7 +372,9 @@ def _rebuild(kb: KnowledgeBase, find, log: dict, summarize) -> KnowledgeBase:
                                 raw.get("entidades", 0), raw.get("relacoes", 0),
                                 old.get("arquivos_ignorados", []), old.get("falhas_de_llm", 0))
     for k in ("entidades_podadas", "trechos_ilegiveis", "extrator_de_texto", "segundos", "visao",
-              "erros_de_llm", "falha_ao_induzir_schema", "linhas_de_borda_removidas"):
+              "erros_de_llm", "falha_ao_induzir_schema", "linhas_de_borda_removidas",
+              "chamadas_ao_llm_por_passo", "registro", "como_as_relacoes_foram_resolvidas", "tabelas",
+              "trechos_fora_desta_fase"):
         if k in old:
             new.report[k] = old[k]
     log["entidades_antes"], log["entidades_depois"] = len(kb.entities), len(entities)

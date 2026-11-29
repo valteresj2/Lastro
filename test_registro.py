@@ -108,7 +108,9 @@ check("nome próprio é reconhecido", reg._is_proper("fazenda de Leôncio") and 
 with tempfile.TemporaryDirectory() as tmp:
     doc = Path(tmp) / "livro.md"
     doc.write_text(DOC, encoding="utf-8")
-    kb = reg.build_with_registry([doc], fake_llm, workers=2, registry_path=Path(tmp) / "registro.json")
+    sheet = Path(tmp) / "pessoas.csv"                            # tabela: sem LLM, mesmas entidades do texto
+    sheet.write_text("Pessoa,Cidade,Idade\nMiguel,Recife,60\nRosa,Campos,20\n", encoding="utf-8")
+    kb = reg.build_with_registry([doc, sheet], fake_llm, workers=2, registry_path=Path(tmp) / "registro.json")
     saved = json.loads((Path(tmp) / "registro.json").read_text(encoding="utf-8"))
 rel = {(r.src, r.predicate, r.tgt): r for r in kb.relations}
 rej = kb.report["rejeicoes"]
@@ -139,6 +141,17 @@ check("descrição que é a mesma entidade vira outro nome dela", "capital" in k
       and ("baile", "ocorre_em", "Recife") in rel)
 check("evidência inventada é recusada", rej.get("relacao_evidencia_nao_encontrada") == 1)
 check("atributo com valor literal entra", any(a["value"] == "feitor" for a in kb.entities["Miguel"].attributes))
+miguel = kb.entities["Miguel"]
+check("linha de tabela e nome do texto viram o mesmo nó", {p.method for p in miguel.provenance} >= {"llm", "table"}
+      and sum(e.name == "Miguel" for e in kb.entities.values()) == 1)
+check("célula numérica vira atributo com a coordenada",
+      any(a["name"] == "idade" and a["value"] == "60" and a["method"] == "table" and "row 2" in a["evidence"]
+          for a in miguel.attributes))
+check("célula que é entidade do registro vira relação",
+      ("Miguel", "cidade", "Recife") in rel and rel[("Miguel", "cidade", "Recife")].provenance[0].method == "table")
+check("célula que não é entidade não vira nó nem relação", "Campos" not in kb.entities
+      and not any(r.src == "Rosa" and r.predicate == "cidade" for r in kb.relations))
+check("linha só da tabela entra no grafo", "Rosa" in kb.entities and kb.report["tabelas"]["trechos"] == 1)
 check("registro gravado em disco", {e["name"] for e in saved} >= {"Miguel", "Isaura", "Recife", "Leôncio"})
 check("relatório separa relações por nome e por descrição",
       kb.report["como_as_relacoes_foram_resolvidas"].get("relacao_por_descricao") == 1)

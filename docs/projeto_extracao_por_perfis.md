@@ -387,6 +387,59 @@ Goitacases", a mesma de antes), nenhum nó misturando entidades, 1 nó de ruído
 que o portão classificou como item específico). A diferença de 39 para 40 relações está dentro da
 variação entre rodadas. A precisão das relações continua sem medida.
 
+### Precisão, tabelas e segundo conjunto de teste (29/11/2026)
+
+**Precisão por amostragem.** `medir_precisao.py` sorteia pares (relação, evidência) na proporção de
+cada método, grava cada um com o trecho de origem e, depois do julgamento, calcula a precisão com
+intervalo de 95%. O julgamento foi feito por dois agentes Claude independentes, um por amostra, que
+não conheciam os resultados anteriores. Não é julgamento humano.
+
+| Grafo do livro | Amostra | Certas | Precisão | Intervalo de 95% |
+|---|---|---|---|---|
+| Prompt restritivo (`out/escrava_isaura`) | 60 | 58 | 96,7% | 88,6 a 99,1 |
+| Registro (`out/escrava_isaura_f1e`) | 100 | 96 | 96,0% | 90,2 a 98,4 |
+| só relações por nome | 51 | 49 | 96,1% | 86,8 a 98,9 |
+| só relações por descrição | 49 | 47 | 95,9% | 86,3 a 98,9 |
+
+O registro multiplicou as relações por 4,7 (166 para 775) sem perda mensurável de precisão, e ligar
+uma ponta por descrição ("o pai", "sua senhora") erra tanto quanto ligar por nome. Os quatro erros:
+falante trocado em trecho que junta duas cenas (2), nó fundido com outro de nome igual (1), calúnia de
+uma personagem tratada como fato (1). Com um critério mais duro, que também reprova predicado vago e
+descrição que não bate com o trecho, o agente estimou 89%. As amostras ficam em `out/precisao/`.
+
+**Tabelas no registro.** As tabelas não passam por LLM: o `TableExtractor` do `kg_compiler` lê linhas
+e células, e os nomes das linhas e colunas entram no registro como menções. A linha "Banco Litoral" da
+planilha e o "Banco Litoral" do texto viram um nó só; célula numérica vira atributo com a coordenada;
+célula que é entidade do registro vira relação. Dado de tabela não passa pelo portão de palavras
+comuns. Figuras continuam fora deste caminho.
+
+**Consolidação depois do registro.** O registro só compara nomes em que um contém o outro. Nomes sem
+palavra em comum ("nível Gold" e "Categoria Ouro") ficam para `kg_consolidate`, que agora roda depois
+do registro em `run_openrouter.py --registro` (desligável com `--sem-juiz`). No corpus de negócio ele
+fundiu Ouro com Gold e Prata com Silver pelos valores iguais que vieram da planilha e do texto. No
+livro fez três fusões, entre elas "Campos" com "Campos de Goitacases", e a medição ficou em 22/22
+entidades, nenhuma partida, 40/44 relações, 28/30 perguntas, 1 nó de ruído (`out/escrava_isaura_f1f`).
+
+**Segundo conjunto: Ponto Certo** (`corpus_ponto_certo/`, `gabarito/ponto_certo.json`). Regulamento,
+FAQ, planilha e ata de um programa de fidelidade fictício, com nomes diferentes para a mesma coisa.
+É o corpus sintético de `test_multidoc.py`: pequeno (8 trechos de texto, 2 tabelas) e escrito por nós.
+
+| Medida | Pipeline antigo | Registro |
+|---|---|---|
+| Entidades do gabarito com nó | 10/13 | 12/13 |
+| Entidades partidas | 1 | 1 |
+| Nós que juntam duas entidades | 0 | 0 |
+| Relações esperadas encontradas | 6/9 | 5/9 |
+| Perguntas cobertas (aproximação) | 11/14 | 12/14 |
+
+Leitura: o registro acha mais entidades e responde às três perguntas que só a planilha responde, mas
+aqui não ganha em relações. Dois motivos vistos no grafo: ele cria nós intermediários ("renovação",
+"cartão de crédito vinculado ao Programa...") e liga as entidades por meio deles, o que a medida de
+ligação direta não conta; e "time de Marketing" não foi fundido a "Diretoria de Marketing" por nenhum
+dos dois caminhos. Com 9 relações, cada uma vale 11 pontos: o conjunto serve para achar defeitos, não
+para comparar percentuais. O critério da fase 2 (um manual técnico e um contrato reais) continua sem
+documento para medir.
+
 ## 11. Custo
 
 Estimativa para o livro de 268 trechos:

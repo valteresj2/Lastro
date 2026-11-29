@@ -125,6 +125,9 @@ de entidades por coleção. É um projeto; nada dele está implementado.
 | `test_visao.py` | Gráficos e diagramas em PDF, DOCX e PNG com gabarito; inclui um modelo que inventa |
 | `make_corpus_visao.py` | Gera o corpus do teste de visão (também em `corpus_visao/`) |
 | `medir.py` + `gabarito/` | Mede uma base compilada contra um gabarito (entidades, relações esperadas, perguntas, ruído) |
+| `medir_precisao.py` | Sorteia relações com o trecho de origem para julgamento e calcula a precisão com intervalo de 95% |
+| `kg_registry.py` + `test_registro.py` | Extração com registro de entidades (menções, registro, extração com a fatia do registro); tabelas entram sem LLM. Uso: `run_openrouter.py --registro` |
+| `corpus_ponto_certo/` | Corpus sintético de negócio (regulamento, FAQ, planilha, ata) medido por `gabarito/ponto_certo.json` |
 | `test_robustez.py` | Erros de rede e respostas fora do formato do LLM, tabelas grandes, linhas na borda da página (só biblioteca padrão) |
 | `test_regression.py` | Compara o resultado do Redpaper com `baseline/` (versão anterior) |
 | `kg_compiler_v1.py` | Versão anterior do pipeline, usada como braço "antes" no teste |

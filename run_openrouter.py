@@ -80,6 +80,9 @@ def main() -> None:
         if args.registro:                                        # menções, registro global e extração
             from kg_registry import build_with_registry
             kb = build_with_registry(args.caminhos, llm, workers=workers, registry_path=out / "registro.json")
+            if not args.sem_juiz:                                # nomes sem palavra em comum ("nível Gold")
+                from kg_consolidate import consolidate_entities
+                kb = consolidate_entities(kb, judge=llm_judge(llm))
         else:
             kb = build_knowledge_base(args.caminhos, llm=llm, lang="pt", llm_workers=workers,
                                       judge=None if args.sem_juiz else llm_judge(llm))

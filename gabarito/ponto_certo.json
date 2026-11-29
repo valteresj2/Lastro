@@ -1,0 +1,47 @@
+{
+  "documento": "Programa de fidelidade Ponto Certo: regulamento (.md), FAQ (.txt), planilha (.xlsx) e ata (.docx). Corpus sintético de test_multidoc.py, gravado em corpus_ponto_certo/",
+  "familia": "negocio",
+  "origem": "Os grupos de nomes vêm do gabarito de test_multidoc.py (27/11/2026), escrito antes do kg_registry. Relações e perguntas escritas pelo Claude em 29/11/2026, cada uma com um trecho literal do corpus. Não revisado por uma pessoa. O corpus é sintético e pequeno: serve para medir tabelas e nomes diferentes entre documentos, não substitui um manual ou contrato real.",
+  "entidades": [
+    {"id": "programa", "nome": "Programa de Fidelidade Ponto Certo", "nomes": ["Programa de Fidelidade Ponto Certo", "Ponto Certo", "PC Fidelidade", "clube de pontos"], "tipo": "Produto"},
+    {"id": "ouro", "nome": "Categoria Ouro", "nomes": ["Categoria Ouro", "nível Gold", "Ouro"], "tipo": "Conceito"},
+    {"id": "prata", "nome": "Categoria Prata", "nomes": ["Categoria Prata", "nível Silver", "Prata"], "tipo": "Conceito"},
+    {"id": "diamante", "nome": "categoria Diamante", "nomes": ["categoria Diamante", "Diamante"], "tipo": "Conceito"},
+    {"id": "marketing", "nome": "Diretoria de Marketing", "nomes": ["Diretoria de Marketing", "time de Marketing"], "tipo": "Organização"},
+    {"id": "aurora", "nome": "Mercantil Aurora S.A.", "nomes": ["Mercantil Aurora S.A.", "Aurora"], "tipo": "Organização"},
+    {"id": "litoral", "nome": "Banco Litoral", "nomes": ["Banco Litoral", "Litoral"], "tipo": "Organização"},
+    {"id": "litoraneo", "nome": "Banco Litorâneo", "nomes": ["Banco Litorâneo"], "tipo": "Organização"},
+    {"id": "extra", "nome": "Ponto Extra", "nomes": ["Ponto Extra"], "tipo": "Evento"},
+    {"id": "cartao", "nome": "cartão Aurora Litoral", "nomes": ["cartão Aurora Litoral"], "tipo": "Produto"},
+    {"id": "financeira", "nome": "Diretoria Financeira", "nomes": ["Diretoria Financeira"], "tipo": "Organização"},
+    {"id": "central", "nome": "Central de Atendimento", "nomes": ["Central de Atendimento"], "tipo": "Organização"},
+    {"id": "posto", "nome": "Posto Rota Sul", "nomes": ["Posto Rota Sul"], "tipo": "Organização"}
+  ],
+  "relacoes": [
+    {"a": "aurora", "b": "programa", "fato": "A Mercantil Aurora mantém o programa", "trecho": "é mantido pela Mercantil Aurora S.A."},
+    {"a": "marketing", "b": "programa", "fato": "A Diretoria de Marketing administra o programa", "trecho": "administrado pela Diretoria de Marketing"},
+    {"a": "litoral", "b": "programa", "fato": "O Banco Litoral emite o cartão vinculado ao programa", "trecho": "O Banco Litoral é o emissor do cartão de crédito vinculado ao Programa de Fidelidade Ponto Certo"},
+    {"a": "ouro", "b": "programa", "fato": "O nível Gold é uma categoria do Ponto Certo", "trecho": "nível Gold do Ponto Certo"},
+    {"a": "cartao", "b": "litoral", "fato": "O cartão Aurora Litoral é emitido pelo Banco Litoral", "trecho": "cartão Aurora Litoral, emitido pelo Banco Litoral"},
+    {"a": "cartao", "b": "programa", "fato": "Compras no cartão valem pontos em dobro no programa", "trecho": "valem pontos em dobro no Ponto Certo"},
+    {"a": "ouro", "b": "central", "fato": "O nível Gold tem atendimento prioritário na Central", "trecho": "atendimento prioritário na Central de Atendimento"},
+    {"a": "marketing", "b": "diamante", "fato": "A Diretoria de Marketing propôs a categoria Diamante", "trecho": "propôs criar a categoria Diamante"},
+    {"a": "financeira", "b": "litoral", "fato": "A Diretoria Financeira conduz a renovação com o Banco Litoral", "trecho": "A Diretoria Financeira vai conduzir a renovação com o Litoral"}
+  ],
+  "perguntas": [
+    {"pergunta": "Que empresa mantém o Ponto Certo?", "resposta": "Mercantil Aurora S.A.", "entidades": ["programa", "aurora"], "palavras": [], "trecho": "é mantido pela Mercantil Aurora S.A."},
+    {"pergunta": "Quem administra o programa?", "resposta": "Diretoria de Marketing", "entidades": ["programa", "marketing"], "palavras": [], "trecho": "administrado pela Diretoria de Marketing"},
+    {"pergunta": "Qual o benefício da Categoria Ouro?", "resposta": "Frete grátis", "entidades": ["ouro"], "palavras": ["frete grátis"], "trecho": "A Categoria Ouro dá direito a frete grátis"},
+    {"pergunta": "Em quanto tempo os pontos expiram, segundo o regulamento?", "resposta": "24 meses", "entidades": ["programa"], "palavras": ["24 meses"], "trecho": "expiram em 24 meses"},
+    {"pergunta": "Em quanto tempo os pontos expiram, segundo o FAQ?", "resposta": "12 meses", "entidades": ["programa"], "palavras": ["12 meses"], "trecho": "expiram em 12 meses"},
+    {"pergunta": "Qual o resgate mínimo?", "resposta": "500 pontos", "entidades": ["programa"], "palavras": ["500 pontos"], "trecho": "O resgate mínimo é de 500 pontos"},
+    {"pergunta": "Quem emite o cartão Aurora Litoral?", "resposta": "Banco Litoral", "entidades": ["cartao", "litoral"], "palavras": [], "trecho": "cartão Aurora Litoral, emitido pelo Banco Litoral"},
+    {"pergunta": "Quem vai conduzir a renovação do contrato com o Banco Litoral?", "resposta": "Diretoria Financeira", "entidades": ["litoral", "financeira"], "palavras": [], "trecho": "A Diretoria Financeira vai conduzir a renovação com o Litoral"},
+    {"pergunta": "Quando vence o contrato com o Banco Litoral?", "resposta": "dezembro de 2027", "entidades": ["litoral"], "palavras": ["dezembro de 2027"], "trecho": "O contrato com o Banco Litoral vence em dezembro de 2027"},
+    {"pergunta": "Qual o benefício da categoria Diamante?", "resposta": "Gerente dedicado (só na planilha)", "entidades": ["diamante"], "palavras": ["gerente dedicado"], "trecho": "Gerente dedicado"},
+    {"pergunta": "Que tipo de parceiro é o Banco Litorâneo?", "resposta": "Seguro (só na planilha)", "entidades": ["litoraneo"], "palavras": ["seguro"], "trecho": "Seguro"},
+    {"pergunta": "Que tipo de parceiro é o Posto Rota Sul?", "resposta": "Combustível (só na planilha)", "entidades": ["posto"], "palavras": ["combustível"], "trecho": "Combustível"},
+    {"pergunta": "O que é o Ponto Extra?", "resposta": "Uma campanha de Natal que dá cupons de desconto", "entidades": ["extra"], "palavras": ["natal"], "trecho": "O Ponto Extra é uma campanha de Natal"},
+    {"pergunta": "Onde o nível Gold tem atendimento prioritário?", "resposta": "Na Central de Atendimento", "entidades": ["ouro", "central"], "palavras": [], "trecho": "atendimento prioritário na Central de Atendimento"}
+  ]
+}

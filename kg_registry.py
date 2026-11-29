@@ -12,8 +12,11 @@ O validador continua exigindo texto literal: a menção e a evidência precisam 
 precisa ser um dos oferecidos. Saída: a mesma KnowledgeBase do kg_compiler (adaptadores, página HTML e
 medir.py funcionam sem mudança).
 
-Limites desta fase: só trechos de texto (tabelas e figuras ficam de fora e são contadas no relatório);
-o registro é gravado em disco, mas ainda não é reaproveitado entre execuções.
+Tabelas não passam por LLM: o TableExtractor do kg_compiler lê linhas e células, e os nomes das linhas
+entram no mesmo registro, de modo que a entidade da planilha e a do texto viram um nó só.
+
+Limites desta fase: figuras ficam de fora e são contadas no relatório; o registro é gravado em disco,
+mas ainda não é reaproveitado entre execuções.
 """
 from __future__ import annotations
 
@@ -27,8 +30,8 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 from kg_compiler import (PARSERS, Chunk, Entity, KnowledgeBase, LLMExtractor, Provenance, Relation, Schema,
-                         _confidence, _flat, _iter_files, _key, _partial, _slug, _as_list, build_chunks,
-                         find_conflicts, quality_report)
+                         TableExtractor, _confidence, _flat, _iter_files, _key, _partial, _slug, _as_list,
+                         build_chunks, find_conflicts, quality_report)
 
 TOP_TYPES = ["Pessoa", "Organização", "Lugar", "Evento", "Documento", "Produto", "Conceito", "Regra",
              "Valor", "Outro"]
@@ -228,6 +231,38 @@ def collect_mentions(chunks: list[Chunk], ask: _Asker, rejected: Counter) -> lis
     return out
 
 
+_TABLE_TYPES = {"Table": "Documento", "Person": "Pessoa", "Organization": "Organização", "Location": "Lugar",
+                "Product": "Produto", "Event": "Evento", "Concept": "Conceito", "Term": "Conceito", "Law": "Regra"}
+
+
+def table_facts(chunks: list[Chunk], lang: str = "pt") -> tuple[list[dict], list, int]:
+    """Tabelas sem LLM, pelo TableExtractor do kg_compiler: as linhas e colunas entram como menções
+    (para o registro reconhecer a mesma entidade no texto e na planilha) e as células como relações
+    e atributos com a coordenada de origem."""
+    extractor, schema = TableExtractor(lang), Schema(entity_types=list(TOP_TYPES))
+    mentions: list[dict] = []
+    relations: list = []
+    for c in chunks:
+        ents, rels = extractor.extract(c, schema)
+        by_name: dict[str, dict] = {}
+        for e in ents:
+            if e.alias_of:
+                continue
+            m = by_name.get(e.name)
+            if m is None:
+                top = e.type if e.type in TOP_TYPES else _TABLE_TYPES.get(e.type, "Outro")
+                m = by_name[e.name] = {"chunk": c, "nome": e.name, "tipo": top, "outros": [],
+                                       "frase": (e.description or e.evidence)[:300], "method": "table",
+                                       "evidence": e.evidence, "attributes": []}
+                mentions.append(m)
+            m["attributes"] += e.attributes
+        for e in ents:                                           # "Tabela 2" como outro nome da tabela
+            if e.alias_of in by_name and reg_key(e.name):
+                by_name[e.alias_of]["outros"].append(e.name)
+        relations += rels
+    return [m for m in mentions if reg_key(m["nome"])], relations, len(chunks)
+
+
 # --------------------------------------------------------------------------- #
 # 2. Registro
 # --------------------------------------------------------------------------- #
@@ -252,6 +287,7 @@ def build_registry(mentions: list[dict], ask: _Asker, log: dict, summarize_from:
     types: dict[str, Counter] = defaultdict(Counter)
     seen: dict[str, list[dict]] = defaultdict(list)
     owners: dict[str, set] = defaultdict(set)
+    in_table = {reg_key(m["nome"]) for m in mentions if m.get("method") == "table"}
     for m in mentions:
         k = reg_key(m["nome"])
         find(k)
@@ -299,7 +335,9 @@ def build_registry(mentions: list[dict], ask: _Asker, log: dict, summarize_from:
             continue
         for a in roots:
             for b in roots:
-                if a < b and top_type(groups[a]) == top_type(groups[b]):
+                # linha de tabela não tem tipo confiável: compara com nome de qualquer tipo
+                if a < b and (top_type(groups[a]) == top_type(groups[b])
+                              or any(k in in_table for k in groups[a] + groups[b])):
                     if any(ta and tb and (ta <= tb or tb <= ta)
                            and re.findall(r"\d+", ka) == re.findall(r"\d+", kb)
                            for ka in groups[a] for kb in groups[b]
@@ -342,7 +380,8 @@ def build_registry(mentions: list[dict], ask: _Asker, log: dict, summarize_from:
     groups = clusters()
     n_seen = {root: sum(len(seen[k]) for k in keys) for root, keys in groups.items()}
     live = sorted((r for r in groups if n_seen[r] and groups[r][0] not in dropped), key=lambda r: (-n_seen[r], r))
-    proper = [r for r in live if any(_is_proper(f) for k in groups[r] for f in forms[k])]
+    proper =[r for r in live if any(k in in_table or any(_is_proper(f) for f in forms[k])    # dado de tabela fica
+                                     for k in groups[r])]
     common = [r for r in live if r not in set(proper)]
     codes = {f"N{i + 1}": r for i, r in enumerate(proper[:gate_named])}
     named = "\n".join(f"{code} | {label(r)} | {top_type(groups[r])} | {' '.join(evidence(groups[r], 1))[:160]}"
@@ -433,13 +472,15 @@ def build_with_registry(paths: Iterable[str | Path], llm: Callable[[str], str], 
     """Compila os arquivos em uma KnowledgeBase usando coleta de menções, registro e extração."""
     all_chunks, skipped = load_chunks(paths, max_chunk_chars)
     chunks = [c for c in all_chunks if c.kind == "text"]
-    if not chunks:
-        raise ValueError("Nenhum trecho de texto extraído dos caminhos informados.")
+    tables = [c for c in all_chunks if c.kind == "table"]
+    if not chunks and not tables:
+        raise ValueError("Nenhum trecho de texto ou tabela extraído dos caminhos informados.")
     ask = _Asker(llm, workers)
     rejected: Counter = Counter()
     log: dict = {}
 
-    mentions = collect_mentions(chunks, ask, rejected)
+    table_mentions, table_relations, _ = table_facts(tables)
+    mentions = collect_mentions(chunks, ask, rejected) + table_mentions
     registry, key_to_id = build_registry(mentions, ask, log)
     top = [rid for rid, _ in sorted(registry.items(), key=lambda kv: -kv[1].mentions)[:frequent]]
 
@@ -477,8 +518,14 @@ def build_with_registry(paths: Iterable[str | Path], llm: Callable[[str], str], 
         e = registry[rid]
         ent = entities.setdefault(rid, Entity(e.name, e.top_type, e.summary, [n for n in e.names if n != e.name]))
         c = m["chunk"]
-        ent.provenance.append(Provenance(c.id, c.doc, c.pages[0] if c.pages else None, m["frase"], "llm"))
-        ent.facets.setdefault(c.doc, e.summary)
+        page = c.pages[0] if c.pages else None
+        by_table = m.get("method") == "table"
+        ent.provenance.append(Provenance(c.id, c.doc, page, m["evidence"] if by_table else m["frase"],
+                                         "table" if by_table else "llm"))
+        ent.facets.setdefault(c.doc, m["frase"] if by_table else e.summary)
+        for name, value, where in m.get("attributes", []):       # células da linha, com a coordenada
+            ent.attributes.append({"name": _slug(name), "value": value, "doc": c.doc, "page": page,
+                                   "chunk_id": c.id, "evidence": where, "method": "table"})
 
     merged: dict[tuple[str, str, str], Relation] = {}
     n_raw = 0
@@ -531,6 +578,25 @@ def build_with_registry(paths: Iterable[str | Path], llm: Callable[[str], str], 
                     "evidence": str(a.get("evidence") or "").strip() or value,
                     "method": "registry" if who[2] else "llm"})
 
+    for r in table_relations:                                    # células: as duas pontas pelo nome
+        n_raw += 1
+        s, t = key_to_id.get(reg_key(r.src)), key_to_id.get(reg_key(r.tgt))
+        if s is None or t is None:
+            # valor de célula que não é entidade do registro é atributo, não relação
+            rejected["relacao_de_tabela_nao_resolvida"] += not r.soft_target
+            continue
+        if s == t:
+            continue
+        how["relacao_de_tabela"] += 1
+        src, tgt = registry[s].name, registry[t].name
+        rel = merged.setdefault((src, r.predicate, tgt), Relation(src, tgt, r.predicate, r.description,
+                                                                  weight=0, confidence=1.0))
+        rel.confidence = 1.0
+        if r.chunk.id not in {p.chunk_id for p in rel.provenance}:
+            rel.weight += 1
+        rel.provenance.append(Provenance(r.chunk.id, r.chunk.doc, r.chunk.pages[0] if r.chunk.pages else None,
+                                         r.evidence, "table"))
+
     relations = list(merged.values())
     linked = {r.src for r in relations} | {r.tgt for r in relations}
     kept = {e.name: e for e in entities.values()
@@ -555,7 +621,8 @@ def build_with_registry(paths: Iterable[str | Path], llm: Callable[[str], str], 
                      "sem_resposta_do_portao": log["sem_resposta_do_portao"],
                      "outros_nomes_ambiguos": log["outros_nomes_ambiguos"]},
         "como_as_relacoes_foram_resolvidas": dict(how),
-        "trechos_fora_desta_fase": dict(Counter(c.kind for c in all_chunks if c.kind != "text")),
+        "tabelas": {"trechos": len(tables), "linhas_e_colunas_no_registro": len(table_mentions)},
+        "trechos_fora_desta_fase": dict(Counter(c.kind for c in all_chunks if c.kind not in ("text", "table"))),
         "divergencias": find_conflicts(kb),
     })
     if registry_path:
